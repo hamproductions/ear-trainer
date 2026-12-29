@@ -32,14 +32,14 @@ function useAddress() {
   return address
 }
 
-function useComputerKeys(day: Day, active: boolean) {
+function useComputerKeys(day: Day, active: boolean, letterKeys: boolean) {
   useEffect(() => {
     if (!active) return
     const press = (event: KeyboardEvent) => {
       if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return
       const { round, stage, send, hear, forward } = day
       const onButton = event.target instanceof HTMLButtonElement || event.target instanceof HTMLAnchorElement
-      const key = pianoFor(round.line.key).find(({ code }) => code === event.code)
+      const key = letterKeys && pianoFor(round.line.key).find(({ code }) => code === event.code)
       if (key && !round.corrections.length && stage === "writing") return send({ type: "tap", semitones: key.semitones })
       if (event.code === "Backspace") return send({ type: "undo" })
       if (event.code === "Space" && !onButton) {
@@ -53,7 +53,7 @@ function useComputerKeys(day: Day, active: boolean) {
     }
     addEventListener("keydown", press)
     return () => removeEventListener("keydown", press)
-  }, [day, active])
+  }, [day, active, letterKeys])
 }
 
 function useMidi(day: Day, atDesk: boolean) {
@@ -88,7 +88,7 @@ function Room({ address, view, settings, change }: { address: Address; view: Add
   const wide = useMatches(WIDE)
   const midi = useMidi(day, atDesk)
   const { words } = LANGUAGES[settings.language]
-  useComputerKeys(day, atDesk && day.stage !== "done")
+  useComputerKeys(day, atDesk && day.stage !== "done", settings.letterKeys)
   const back = () => (location.hash = writeLink(address))
   if (view === "progress") return <Progress notebook={day.notebook} words={words} onBack={back} />
   if (view === "settings") return <SettingsPage {...{ settings, words }} notebook={day.notebook} midi={midi.state} onChange={change} onNotebook={day.addNotebook} onMidi={() => void midi.connect()} onBack={back} />

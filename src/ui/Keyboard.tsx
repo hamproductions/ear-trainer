@@ -1,4 +1,4 @@
-import type { PointerEvent } from "react"
+import type { PointerEvent, Ref } from "react"
 import { degreeFromSemitones, MAJOR } from "../theory/degree"
 import type { KeyName } from "../theory/pitch"
 import { BLACK_HEIGHT, BLACK_WIDTH, keyAt, letterOf, pianoFor, WHITES } from "./keys"
@@ -7,6 +7,9 @@ import type { KeyLabels } from "./settings"
 export type Mark = "set" | "tapped"
 
 interface Props {
+  ref: Ref<HTMLDivElement>
+  title: string
+  letterKeys: boolean
   tonic: KeyName
   marks: Partial<Record<number, Mark>>
   labels: KeyLabels
@@ -15,7 +18,7 @@ interface Props {
   onKey(semitones: number): void
 }
 
-export function Keyboard({ tonic, marks, labels, names, disabled, onKey }: Props) {
+export function Keyboard({ ref, title, letterKeys, tonic, marks, labels, names, disabled, onKey }: Props) {
   const piano = pianoFor(tonic)
   const press = (event: PointerEvent<HTMLDivElement>) => {
     if (disabled) return
@@ -23,8 +26,8 @@ export function Keyboard({ tonic, marks, labels, names, disabled, onKey }: Props
     onKey(keyAt(piano, (event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height).semitones)
   }
   return (
-    <div className="keys" onPointerDown={press} data-off={disabled || undefined}>
-      {piano.map(({ semitones, white, centre, code }) => {
+    <div ref={ref} className="keys" role="group" aria-label={title || undefined} tabIndex={-1} onPointerDown={press} data-off={disabled || undefined}>
+      {[...piano].sort((one, other) => one.centre - other.centre).map(({ semitones, white, centre, code }) => {
         const mark = marks[semitones]
         const degree = degreeFromSemitones(semitones)
         const letter = names[semitones] ?? letterOf(tonic, semitones)
@@ -37,7 +40,7 @@ export function Keyboard({ tonic, marks, labels, names, disabled, onKey }: Props
             className={white ? "key white" : "key black"}
             data-mark={mark}
             data-home={semitones === 0 || undefined}
-            data-letter={code.slice(3)}
+            data-letter={letterKeys ? code.slice(3) : undefined}
             aria-label={`${letter}, ${degree}`}
             aria-disabled={disabled}
             aria-pressed={mark !== undefined}

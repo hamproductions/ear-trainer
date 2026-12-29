@@ -1,8 +1,10 @@
 import { BAR, type Line, noteName } from "../drills/line"
+import { DOMAINS } from "../learn/ladder"
 import { cursorOf, isRevealed, type Place, type Round } from "../play/round"
 import { chordSymbol, parseChord } from "../theory/chord"
 import { type Degree, shiftBetween, stepLabel } from "../theory/degree"
 import { accidentalFor, type Clef, headFor, keySigns, lineOf } from "./score"
+import type { Words } from "./text"
 
 const GAP = 8
 const WIDTH = 362
@@ -113,9 +115,10 @@ interface Props {
   round: Round
   wide: boolean
   sounding?: number
+  words: Words
 }
 
-export function Sheet({ round, wide, sounding }: Props) {
+export function Sheet({ round, wide, sounding, words }: Props) {
   const { line } = round
   const places = round.places.filter((place) => isRevealed(round, place))
   const { width, height, rows, bars } = shapeFor(line, wide)
@@ -156,10 +159,20 @@ export function Sheet({ round, wide, sounding }: Props) {
       </g>
     )
   }
+  const spoken = (place: Place) => {
+    const answer = answerShown(place)
+    if (!answer) return []
+    const name = place.domain !== "chord" ? noteName(line, place, answer as Degree) : answer.startsWith("?") ? "?" : chordSymbol(line.key, parseChord(answer))
+    return [place.domain === "degree" ? name : `${words.bar(place.bar + 1)} ${name}`]
+  }
+  const title = [line.chords.length ? `${line.key}, 4/4.` : `${line.key}.`, ...DOMAINS.flatMap((domain) => {
+    const notes = places.filter((place) => place.domain === domain).flatMap(spoken)
+    return notes.length ? [words.written(words.proofKind[domain], notes.join(", "))] : []
+  })].join(" ")
   const melodySlots = places.filter(({ domain }) => domain === "degree")
   const inMelody = cursor?.domain === "degree"
   return (
-    <svg className="sheet" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={line.chords.length ? `${line.key}, 4/4, ${places.filter(({ domain, done }) => domain === "chord" && done).map(({ asked }) => asked).join(" ")}` : line.key}>
+    <svg className="sheet" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={title}>
       {cursor && !inMelody && <rect className="slot" x={bars[cursor.bar]!.x + 3} y={bars[cursor.bar]!.y + 6} width={bars[cursor.bar]!.width - 6} height={ROW.height - 8} rx={4} />}
       {cursor && inMelody && <rect className="slot" x={noteX(bars[cursor.bar]!, line, cursor.bar, cursor.from) - 13} y={bars[cursor.bar]!.y + ROW.treble - 12} width={27} height={58} rx={3} />}
       {rows.map((row) => <Staff key={row} line={line} y={row * ROW.height} first={row === 0} width={width} />)}

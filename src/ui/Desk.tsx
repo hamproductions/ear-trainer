@@ -12,6 +12,7 @@ import { type Degree, DEGREES, stepLabel } from "../theory/degree"
 import { KEYS, mod } from "../theory/pitch"
 import { nameOf } from "../theory/progressions"
 import { Keyboard, type Mark } from "./Keyboard"
+import { useArrival } from "./arrival"
 import { ChordMap, StepMap } from "./KeyMap"
 import type { Settings } from "./settings"
 import { Sheet } from "./Sheet"
@@ -106,9 +107,8 @@ export function Desk({ day, settings, words, wide, free, onSettings }: Props) {
   const place = places[cursorOf(round)]
   const singing = useSinging(day, place !== undefined && place.domain !== "chord" && !correction)
   const heading = useRef<HTMLHeadingElement>(null)
-  useEffect(() => {
-    if (correction) heading.current?.focus()
-  }, [correction])
+  const piano = useRef<HTMLDivElement>(null)
+  useArrival(correction || stage === "listening back" ? heading : piano, correction, stage, line)
 
   const checks = pages.filter(({ check }) => check)
   const count = round.check ? words.checkOf(checks.indexOf(pages[index]!) + 1, checks.length) : words.lineOf(index + 1, Math.max(LINES_A_DAY, index + 1))
@@ -135,10 +135,10 @@ export function Desk({ day, settings, words, wide, free, onSettings }: Props) {
       {top}
       {day.unsaved && <p className="warning" role="status">{words.notSaved}</p>}
       <div className="ask">
-        <h1>{stage === "listening back" ? (name && words.names[name] ? words.thatWas(words.names[name]) : words.yourLine) : question(round, here, words)}</h1>
+        <h1 ref={heading} tabIndex={-1}>{stage === "listening back" ? (name && words.names[name] ? words.thatWas(words.names[name]) : words.yourLine) : question(round, here, words)}</h1>
         <p role="status"><span className="unseen">{rights > 0 && `${words.right} ${question(round, here, words)}`}</span>{hint(round, place, day, free, words)}</p>
       </div>
-      <Sheet round={round} wide={wide} sounding={sounding} />
+      <Sheet round={round} wide={wide} sounding={sounding} words={words} />
       <div className="listen">
         <button type="button" className={started ? "line" : "solid"} disabled={!loaded && !day.silent} onClick={() => hear("all")}>{loaded || day.silent ? (started ? words.all : words.play) : words.loading}</button>
         {stage === "listening back" ? <LinkButton plan={line} words={words} /> : (
@@ -164,8 +164,11 @@ export function Desk({ day, settings, words, wide, free, onSettings }: Props) {
         </div>
       )}
       <Keyboard
+        ref={piano}
+        title={question(round, here, words)}
         tonic={line.key}
         labels={settings.keyLabels}
+        letterKeys={settings.letterKeys}
         marks={chord?.marks ?? (penciled?.pencil ? { [DEGREES[penciled.pencil.answer as Degree].semitones]: "tapped" } : {})}
         names={chord?.names ?? (penciled?.pencil ? { [DEGREES[penciled.pencil.answer as Degree].semitones]: noteName(line, penciled, penciled.pencil.answer as Degree) } : {})}
         disabled={stage !== "writing"}

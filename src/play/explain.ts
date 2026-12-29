@@ -41,12 +41,12 @@ export interface Spot {
 }
 
 const SPOTS: Record<string, [label: string, x: number, y: number, area: Area]> = {
-  "4": ["IV", 66, 236, "away"], "2m": ["ii", 58, 338, "away"], "♯4o": ["♯ivø", 104, 288, "away"],
-  "1": ["I", 196, 306, "home"], "6m": ["vi", 170, 398, "home"], "3m": ["iii", 214, 200, "home"], "1/3": ["I/3", 150, 262, "home"],
-  "5": ["V", 336, 254, "pull"], "5/7": ["V/7", 330, 346, "pull"], "3": ["III", 232, 88, "pull"], "2": ["II", 338, 128, "pull"], "6": ["VI", 116, 122, "pull"], "1>4": ["I7", 44, 96, "pull"], "♯5o": ["♯v°", 150, 50, "pull"],
-  "4m": ["iv", 54, 454, "minor"], "♭6": ["♭VI", 178, 486, "minor"], "♭7": ["♭VII", 312, 462, "minor"], "2o": ["iiø", 112, 440, "minor"], "♭3": ["♭III", 248, 500, "minor"],
+  "4": ["IV", 62, 222, "away"], "♯4o": ["♯ivø", 92, 296, "away"], "2m": ["ii", 50, 366, "away"],
+  "1": ["I", 208, 300, "home"], "6m": ["vi", 172, 392, "home"], "3m": ["iii", 222, 200, "home"], "1/3": ["I/3", 152, 240, "home"],
+  "5": ["V", 346, 220, "pull"], "5/4": ["V7/4", 288, 290, "pull"], "5/7": ["V/7", 336, 356, "pull"], "3": ["III", 236, 92, "pull"], "2": ["II", 336, 124, "pull"], "6": ["VI", 122, 126, "pull"], "1>4": ["I7", 46, 104, "pull"], "♯5o": ["♯v°", 146, 46, "pull"],
+  "4m": ["iv", 44, 446, "minor"], "2o": ["iiø", 102, 502, "minor"], "♭6": ["♭VI", 182, 484, "minor"], "♭3": ["♭III", 326, 509, "minor"], "♭7": ["♭VII", 351, 434, "minor"],
 }
-const NOWHERE: [string, number, number, Area] = ["?", 248, 440, "minor"]
+const NOWHERE: [string, number, number, Area] = ["?", 260, 466, "minor"]
 
 function spotId(chord: Chord) {
   const { root, quality, bass } = chord

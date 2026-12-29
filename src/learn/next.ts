@@ -1,6 +1,6 @@
 import { pickWeighted, type Random } from "../theory/random"
-import { type Answer, DAY, type Ear, readEar } from "./ear"
-import { type Domain, LADDER, openItems, topRung } from "./ladder"
+import { type Answer, DAY, type Ear, type Heard, readEar, shareOf } from "./ear"
+import { type Domain, DOMAINS, LADDER, openItems, topRung } from "./ladder"
 
 const AIM = 0.82
 const STEER = 5
@@ -9,16 +9,17 @@ const SLOW_WEIGHT = 0.25
 const REMATCH = { soonest: 2, latest: 6, weight: 6 }
 const OPENS = { each: 0.72, mean: 0.85, asked: 4 }
 
-export function rungFor(ear: Ear, domain: Domain, from = 0): number {
-  let rung = from
-  while (rung < topRung(domain)) {
-    const open = openItems(domain, rung)
-    const chances = open.map((item) => ear.chance(item))
-    const known = open.every((item) => ear.hearing(item).total >= OPENS.asked) && Math.min(...chances) >= OPENS.each
-    if (!known || chances.reduce((sum, chance) => sum + chance, 0) / chances.length < OPENS.mean) break
-    rung++
+const OPEN = Object.fromEntries(DOMAINS.map((domain) => [domain, LADDER[domain].map((_, rung) => openItems(domain, rung))])) as Record<Domain, string[][]>
+
+function opensNext(heard: Heard, domain: Domain, rung: number) {
+  let sum = 0
+  for (const item of OPEN[domain][rung]!) {
+    const { asked, right, total, provenRight, provenTotal } = heard.get(item)!
+    const share = Math.max(shareOf(right, total), shareOf(provenRight, provenTotal))
+    if (asked < OPENS.asked || share < OPENS.each) return false
+    sum += share
   }
-  return rung
+  return sum / OPEN[domain][rung]!.length >= OPENS.mean
 }
 
 function pressure(recent: readonly Answer[]) {
@@ -46,11 +47,13 @@ export interface Weighing {
   weight(item: string): number
 }
 
-export function weigh(answers: readonly Answer[], domain: Domain, now: number, from = 0): Weighing {
+export function weigh(answers: readonly Answer[], domain: Domain, now: number): Weighing {
   const training = answers.filter((answer) => answer.domain === domain && !answer.check)
-  const ear = readEar(training, domain, now)
-  const rung = rungFor(ear, domain, from)
-  const pool = openItems(domain, rung)
+  let rung = 0
+  const ear = readEar(training, domain, now, (heard) => {
+    while (rung < topRung(domain) && opensNext(heard, domain, rung)) rung++
+  })
+  const pool = OPEN[domain][rung]!
   const recent = training.slice(-LOOK_BACK)
   const last = recent.at(-1)?.asked
   const push = pressure(recent)
@@ -59,7 +62,7 @@ export function weigh(answers: readonly Answer[], domain: Domain, now: number, f
     const chance = ear.chance(item)
     const need = 0.12 + (1 - chance) + SLOW_WEIGHT * ear.hearing(item).slowness
     const steer = Math.exp(-push * STEER * (chance - AIM) * 4)
-    const newest = LADDER[domain][rung]!.includes(item) && ear.hearing(item).total < OPENS.asked ? 1.6 : 1
+    const newest = LADDER[domain][rung]!.includes(item) && ear.hearing(item).asked < OPENS.asked ? 1.6 : 1
     return need * overdue(ear, item, now) * steer * newest * (rematch(recent, item) ? REMATCH.weight : 1)
   }
   return { pool, rung, weight }

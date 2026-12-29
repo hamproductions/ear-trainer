@@ -8,7 +8,7 @@ import { chordDegrees, chordSymbol, parseChord, roman } from "../src/theory/chor
 import { DEGREE_IDS, DEGREES, type Degree, degreeFromSemitones, degreeName, stepLabel, stepOf } from "../src/theory/degree"
 import { writeMelody } from "../src/theory/melody"
 import { KEYS, type KeyName, mod } from "../src/theory/pitch"
-import { nameOf, PROGRESSION_IDS, PROGRESSIONS } from "../src/theory/progressions"
+import { KNOWN, nameOf, PROGRESSION_IDS, PROGRESSIONS } from "../src/theory/progressions"
 import { seeded } from "../src/theory/random"
 
 const heardIn = (key: KeyName, sounds: readonly Sound[]) => [...new Set(sounds.map(({ midi }) => degreeFromSemitones(midi - KEYS.indexOf(key))))]
@@ -46,12 +46,25 @@ describe("a line", () => {
     for (let seed = 1; seed <= 300; seed++) {
       const chain = chainFor(seed, 5, 3).map(parseChord)
       chain.slice(1).forEach((chord, index) => expect(roman(chord)).not.toBe(roman(chain[index]!)))
-      expect(new Set(chain.filter(({ root, bass }) => root === bass).map(isSeventh)).size).toBeLessThanOrEqual(PROGRESSION_IDS.some((id) => PROGRESSIONS[id].slice(0, 4).map(roman).join() === chain.map(roman).join()) ? 2 : 1)
+      expect(new Set(chain.filter(({ root, bass }) => root === bass).map(isSeventh)).size).toBeLessThanOrEqual(KNOWN.some(({ chords }) => chords.map(roman).join() === chain.map(roman).join()) ? 2 : 1)
     }
   })
 
   test("a beginner's lines still vary", () => {
     expect(new Set(Array.from({ length: 100 }, (_, seed) => chainFor(seed, 0, 0).join())).size).toBeGreaterThan(25)
+  })
+
+  test("every progression can come up, and the common ones do from the first day", () => {
+    const ladder = new Set(itemsOf("chord"))
+    const reachable = new Set(KNOWN.filter(({ chords }) => chords.every((chord) => ladder.has(roman(chord)))).map(({ chords }) => nameOf(chords)))
+    expect(PROGRESSION_IDS.filter((id) => !reachable.has(nameOf(PROGRESSIONS[id])))).toEqual([])
+    for (const [chordRung, bassRung] of [[0, 0], [2, 1], [5, 3]] as const) {
+      const names = Array.from({ length: 1000 }, (_, seed) => nameOf(chainFor(seed + 1, chordRung, bassRung).map(parseChord)))
+      const share = (wanted: (name: (typeof names)[number]) => boolean) => names.filter(wanted).length / names.length
+      expect(share((name) => name !== undefined)).toBeGreaterThan(0.5)
+      expect(share((name) => name === "oudou")).toBeGreaterThan(0.03)
+      expect(share((name) => name === "oudou")).toBeLessThan(0.2)
+    }
   })
 
   test("every item of the ladder can be put into a line", () => {

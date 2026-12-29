@@ -1,6 +1,6 @@
 import { type Chord, parseChord, QUALITIES, roman } from "../theory/chord"
 import { stepOf } from "../theory/degree"
-import { PROGRESSION_IDS, PROGRESSIONS } from "../theory/progressions"
+import { KNOWN } from "../theory/progressions"
 import { pick, pickWeighted, type Random } from "../theory/random"
 
 type Job = "home" | "away" | "pull" | "to6" | "to5" | "to2" | "to4"
@@ -14,7 +14,7 @@ const NEXT: Record<Job, Partial<Record<Job, number>>> = {
 const LEADS: Partial<Record<Job, string[]>> = { to6: ["6", "4"], to5: ["5", "4"], to2: ["2"], to4: ["4"] }
 const LENGTH = 4
 const TRIES = 60
-const KNOWN_BONUS = 1.6
+const KNOWN_SHARE = 0.55
 
 const isMinor = ({ quality }: Chord) => QUALITIES[quality].minor
 export const isSeventh = ({ quality }: Chord) => QUALITIES[quality].tones.length > 3
@@ -32,6 +32,7 @@ export function jobOf(chord: Chord): Job {
 
 function follows(from: Chord, to: Chord) {
   if (from.root === to.root && from.bass === to.bass) return 0
+  if (from.root === "5" && from.bass === "4") return to.bass === "3" ? 3 : 0
   const job = jobOf(from)
   const goals = LEADS[job]
   if (goals) return goals.includes(to.root) && jobOf(to) !== "to2" ? (to.root === goals[0] ? 3 : 1) : 0
@@ -62,12 +63,12 @@ export interface Wish {
 export function chooseChain(random: Random, { chords, basses, worth, must }: Wish): string[] {
   const pool = chords.map(parseChord).filter(({ bass }) => basses.includes(stepOf(bass)))
   const inPool = new Set(pool.map(roman))
-  const known = PROGRESSION_IDS.map((id) => PROGRESSIONS[id].slice(0, LENGTH)).filter((chain) => chain.every((chord) => inPool.has(roman(chord))))
+  const known = KNOWN.filter(({ chords: chain }) => chain.every((chord) => inPool.has(roman(chord))) && (!must || chain.some(must)))
+  const value = (chain: readonly Chord[]) => chain.reduce((sum, chord) => sum + worth(chord), 0) ** 2
+  if (!must && known.length && random() < KNOWN_SHARE) return pickWeighted(random, known, ({ often, chords: chain }) => often * value(chain)).chords.map(roman)
   const starts = pool.filter(must ?? ((chord) => jobOf(chord) !== "pull"))
   if (!starts.length) throw new Error(`no chord to build a line on: ${chords.join(" ")} over ${basses.join(" ")}`)
   const walked = Array.from({ length: TRIES }, () => walk(random, pool, pick(random, starts), must ? Math.floor(random() * LENGTH) : 0))
-  const best = [...known.filter((chain) => !must || chain.some(must)), ...walked.filter((chain) => isWhole(chain) && oneColour(chain))]
-  const found = best.length ? best : walked
-  const value = (chain: Chord[]) => (chain.reduce((sum, chord) => sum + worth(chord), 0) * (known.includes(chain) ? KNOWN_BONUS : 1)) ** 2
-  return pickWeighted(random, found, value).map(roman)
+  const best = [...(must ? known.map(({ chords: chain }) => chain) : []), ...walked.filter((chain) => isWhole(chain) && oneColour(chain))]
+  return pickWeighted(random, best.length ? best : walked, value).map(roman)
 }

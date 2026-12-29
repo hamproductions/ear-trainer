@@ -1,13 +1,16 @@
-import { type ReactNode, useState } from "react"
+import { type ReactNode, useRef, useState } from "react"
 import type { MidiState } from "../input/midi"
 import type { Answer } from "../learn/ear"
 import { type Domain, DOMAINS } from "../learn/ladder"
 import { type Measured, prove } from "../learn/proof"
 import { type Notebook, readText, writeText } from "../learn/store"
 import { type Address, writeLink } from "../drills/link"
+import { useArrival } from "./arrival"
 import type { KeyLabels, Settings } from "./settings"
 import { type Language, LANGUAGES, type Words } from "./text"
 import type { Day } from "./useDay"
+
+const FILE_STAYS_MS = 60_000
 
 interface FrameProps {
   title: string
@@ -17,10 +20,12 @@ interface FrameProps {
 }
 
 function Frame({ title, words, onBack, children }: FrameProps) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  useArrival(heading)
   return (
     <main className="page">
       <header className="top"><button type="button" className="plain" onClick={onBack}>{words.back}</button></header>
-      <h1>{title}</h1>
+      <h1 ref={heading} tabIndex={-1}>{title}</h1>
       {children}
     </main>
   )
@@ -43,9 +48,11 @@ export function Done({ day, words, address }: { day: Day; words: Words; address:
   const practice = day.today.filter(({ check }) => !check)
   const right = practice.filter(({ asked, answered }) => asked === answered).length
   const pairs = mixUps(day.today)
+  const heading = useRef<HTMLHeadingElement>(null)
+  useArrival(heading)
   return (
     <main className="page done">
-      <h1>{address.view === "line" ? words.lineTitle : words.doneTitle}</h1>
+      <h1 ref={heading} tabIndex={-1}>{address.view === "line" ? words.lineTitle : words.doneTitle}</h1>
       <p>{words.doneRight(right, practice.length)}</p>
       {pairs.length ? (
         <>
@@ -123,7 +130,7 @@ export function SettingsPage({ settings, words, notebook, midi, onChange, onNote
     link.href = URL.createObjectURL(new Blob([writeText(notebook)], { type: "application/json" }))
     link.download = "ear-trainer-answers.json"
     link.click()
-    URL.revokeObjectURL(link.href)
+    setTimeout(() => URL.revokeObjectURL(link.href), FILE_STAYS_MS)
   }
   const load = async (file: File | undefined) => {
     const other = file && readText(await file.text())
@@ -136,6 +143,7 @@ export function SettingsPage({ settings, words, notebook, midi, onChange, onNote
       <Choice title={words.sound} value={settings.output} options={[["phone speaker", words.phone], ["headphones", words.headphones]]} onChange={(output) => onChange({ output })} />
       <Choice title={words.writes} value={settings.writesItself ? "yes" : "no"} options={[["yes", words.yes], ["no", words.no]]} onChange={(value) => onChange({ writesItself: value === "yes" })} />
       <Choice<KeyLabels> title={words.keyLabels} value={settings.keyLabels} options={[["steps", words.labelSteps], ["letters", words.labelLetters], ["none", words.labelNone]]} onChange={(keyLabels) => onChange({ keyLabels })} />
+      <Choice title={words.letterKeys} value={settings.letterKeys ? "yes" : "no"} options={[["yes", words.letterKeysPlay], ["no", words.letterKeysOff]]} onChange={(value) => onChange({ letterKeys: value === "yes" })} />
       <section>
         <h2>{words.midi}</h2>
         {midi && <p role="status">{words.midiState[midi]}</p>}

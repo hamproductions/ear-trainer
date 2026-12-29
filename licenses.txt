@@ -40,11 +40,12 @@ Shortened to 4 seconds and converted to MP3.
 
 ------------------------------------------------------------------------
 
-Fonts: Zen Kaku Gothic New, Klee One, Noto Music
+Fonts: Zen Kaku Gothic New, Klee One, Noto Music, Noto Sans Thai
 Only the signs that the page uses are included.
 
 Copyright 2022 The Zen Kaku Gothic Project Authors (https://github.com/googlefonts/zen-kakugothic)
 Copyright 2020 The Klee Project Authors (https://github.com/fontworks-fonts/Klee)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/thai)
 Copyright 2022 The Noto Project Authors (https://github.com/notofonts/music)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.

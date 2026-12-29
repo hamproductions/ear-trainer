@@ -1,4 +1,5 @@
 import type { ProgressionId } from "../theory/progressions"
+import { th } from "./text-th"
 
 const en = {
   more: "Settings",
@@ -73,6 +74,10 @@ const en = {
   labelSteps: "Steps 1 to 7",
   labelLetters: "Letters",
   labelNone: "Nothing",
+  letterKeys: "Letters A to J on a computer",
+  letterKeysPlay: "Play the piano",
+  letterKeysOff: "Do nothing",
+  written: (kind: string, notes: string) => `${kind}: ${notes}.`,
   midi: "MIDI keyboard",
   midiConnect: "Connect",
   midiState: { unsupported: "This browser has no MIDI.", refused: "Not allowed by the browser.", "no keyboard": "No keyboard found.", ready: "Connected." },
@@ -89,7 +94,7 @@ const en = {
   sameLine: "Copy link to this line",
   copied: "Copied",
   notCopied: "Not copied",
-  names: { oudou: "the royal road", komuro: "the Komuro progression", marusa: "the Just the Two of Us progression", canon: "the canon progression", axis: "the four chords", axisMinor: "the four chords from vi", twoFiveOne: "two five one", turnaround: "a turnaround", fourFiveThreeSixDominant: "the royal road with III7", flatSixSeven: "flat six, flat seven, home" } as Partial<Record<ProgressionId, string>>,
+  names: { oudou: "the royal road", komuro: "the Komuro progression", marusa: "the Just the Two of Us progression", canon: "the canon progression", axis: "the four chords", axisMinor: "the four chords from vi", fourOneFiveSix: "the four chords from IV", oneFourFiveOne: "one four five one", sixTwoFiveOne: "a turnaround", twoFiveOne: "two five one", turnaround: "a turnaround", fourFiveThreeSixDominant: "the royal road with III7", flatSixSeven: "flat six, flat seven, home" } as Partial<Record<ProgressionId, string>>,
 }
 
 export type Words = typeof en
@@ -167,6 +172,10 @@ const ja: Words = {
   labelSteps: "度数 1〜7",
   labelLetters: "音名",
   labelNone: "なし",
+  letterKeys: "パソコンのA〜Jキー",
+  letterKeysPlay: "鍵盤を弾く",
+  letterKeysOff: "使わない",
+  written: (kind, notes) => `${kind}：${notes}。`,
   midi: "MIDIキーボード",
   midiConnect: "つなぐ",
   midiState: { unsupported: "このブラウザーはMIDIに対応していません。", refused: "ブラウザーで許可されていません。", "no keyboard": "キーボードが見つかりません。", ready: "つながりました。" },
@@ -183,8 +192,8 @@ const ja: Words = {
   sameLine: "この曲のリンクをコピー",
   copied: "コピーしました",
   notCopied: "コピーできません",
-  names: { oudou: "王道進行", komuro: "小室進行", marusa: "丸サ進行", canon: "カノン進行", axis: "1564進行", axisMinor: "6415進行", twoFiveOne: "ツーファイブワン", turnaround: "循環コード", fourFiveThreeSixDominant: "III7の王道進行", flatSixSeven: "♭VI ♭VII I" },
+  names: { oudou: "王道進行", komuro: "小室進行", marusa: "丸サ進行", canon: "カノン進行", axis: "1564進行", axisMinor: "6415進行", fourOneFiveSix: "4156進行", oneFourFiveOne: "1451進行", sixTwoFiveOne: "循環コード", twoFiveOne: "ツーファイブワン", turnaround: "循環コード", fourFiveThreeSixDominant: "III7の王道進行", flatSixSeven: "♭VI ♭VII I" },
 }
 
-export const LANGUAGES = { en: { name: "English", words: en }, ja: { name: "日本語", words: ja } }
+export const LANGUAGES = { en: { name: "English", words: en }, ja: { name: "日本語", words: ja }, th: { name: "ไทย", words: th } }
 export type Language = keyof typeof LANGUAGES

@@ -1,6 +1,7 @@
 import { buildLine, buildNote, type LinePlan } from "../drills/line"
 import { openRound, type Round } from "../play/round"
 import type { Degree } from "../theory/degree"
+import { DAY } from "./ear"
 import type { Domain } from "./ladder"
 import type { Page } from "./session"
 import type { Shelf } from "./store"
@@ -28,21 +29,22 @@ interface Stored {
 }
 
 const KEY = "ear-trainer-today-v1"
+const KEPT_FOR = 2 * DAY
 
 const pack = ({ line: { key, chords, seed, slots }, check, only }: Page): StoredPage => ({ key, chords, seed, check, only, note: chords.length ? undefined : (slots[0]!.asked as Degree) })
 const unpack = ({ key, chords, seed, note, check, only }: StoredPage): Page => ({ line: note ? buildNote(key, note, seed) : buildLine({ key, chords, seed }), check, only })
 
-function readAll(shelf: Shelf, date: string): Stored[] {
+function readAll(shelf: Shelf): Stored[] {
   try {
-    const all = JSON.parse(shelf.getItem(KEY) ?? "[]") as Stored[]
-    return all.filter((stored) => stored.date === date)
+    const all: unknown = JSON.parse(shelf.getItem(KEY) ?? "[]")
+    return Array.isArray(all) ? (all as Stored[]).filter((stored) => typeof stored?.since === "number") : []
   } catch {
     return []
   }
 }
 
-export function keepToday(shelf: Shelf, date: string, link: string, progress: Progress | undefined) {
-  const others = readAll(shelf, date).filter((stored) => stored.link !== link)
+export function keepToday(shelf: Shelf, date: string, link: string, progress: Progress | undefined, now: number) {
+  const others = readAll(shelf).filter((stored) => (stored.date !== date || stored.link !== link) && now - stored.since < KEPT_FOR)
   const mine: Stored[] = progress
     ? [{ date, link, since: progress.since, index: progress.index, pages: progress.pages.map(pack), places: progress.round.places.map(({ tries, done }) => ({ tries, done })) }]
     : []
@@ -52,7 +54,7 @@ export function keepToday(shelf: Shelf, date: string, link: string, progress: Pr
 }
 
 export function findToday(shelf: Shelf, date: string, link: string, parts: readonly Domain[] | undefined, now: number): Progress | undefined {
-  const stored = readAll(shelf, date).find((one) => one.link === link)
+  const stored = readAll(shelf).find((one) => one.date === date && one.link === link)
   if (!stored) return undefined
   try {
     const pages = stored.pages.map(unpack)

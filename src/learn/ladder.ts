@@ -8,7 +8,7 @@ export const LADDER: Record<Domain, readonly (readonly string[])[]> = {
     ["IVM7", "V7", "iii7", "vi7", "ii7", "III7", "IM7"],
     ["I7", "V7sus4", "II7"],
     ["♭VI", "♭VII", "I/3"],
-    ["VI7", "iv6", "iiø7", "♯v°7", "♯ivø7", "♭III"],
+    ["VI7", "iv6", "iiø7", "♯v°7", "♯ivø7", "♭III", "V7/4"],
   ],
   degree: [["1", "2", "3", "5", "6"], ["4", "7"], ["♭7", "♭6"], ["♯4", "♭3"], ["♭2"]],
 }

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { type Answer, DAY, readEar } from "../src/learn/ear"
 import { type Domain, DOMAINS, itemsOf, openItems } from "../src/learn/ladder"
-import { chooseItem } from "../src/learn/next"
+import { chooseItem, weigh } from "../src/learn/next"
 import { CHECK_BLOCK, checkItem, checkRound, type Measured, prove } from "../src/learn/proof"
 import { seeded } from "../src/theory/random"
 import { listener, live } from "./learner"
@@ -70,6 +70,26 @@ describe("what comes next", () => {
       return [share(answers, ({ asked }) => asked === "3"), share(answers, ({ asked }) => asked === "2")] as const
     })
     expect(mean(shares.map(([slow]) => slow))).toBeGreaterThan(mean(shares.map(([, fast]) => fast)) * 1.1)
+  })
+
+  const allRight = (domain: Domain, items: readonly string[], rounds: number, everyDays: number): Answer[] =>
+    Array.from({ length: rounds }, (_, round) => items.map((asked, index) => ({ at: DAY + round * everyDays * DAY + index * 5000, domain, asked, answered: asked, ms: 900, check: false }))).flat()
+
+  test("a break takes nothing away that was reached, not even when the first answers after it are wrong", () => {
+    for (const domain of DOMAINS) {
+      const items = itemsOf(domain)
+      const answers = allRight(domain, items, 25, 2)
+      for (const pause of [0, 21, 42, 60, 200, 1000]) {
+        const back = answers.at(-1)!.at + pause * DAY
+        expect(weigh(answers, domain, back).pool).toEqual(items)
+        const rusty = items.slice(0, 5).map((asked, index) => ({ at: back + index * 5000, domain, asked, answered: "?", ms: 900, check: false }))
+        expect(weigh([...answers, ...rusty], domain, back + 60_000).pool).toEqual(items)
+      }
+    }
+  })
+
+  test("practising every ten days opens new items too", () => {
+    for (const domain of DOMAINS) expect(weigh(allRight(domain, openItems(domain, 0), 8, 10), domain, 81 * DAY).rung).toBe(1)
   })
 
   test("the first question works without any history", () => {

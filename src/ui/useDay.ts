@@ -88,7 +88,7 @@ export function useDay(address: Address, settings: Settings, atDesk: boolean) {
   }, [atDesk, player])
   useEffect(() => {
     if (address.view !== "day" || bonus) return
-    keepToday(shelf, live.current.date, link, stage === "done" ? undefined : { since, pages, index, round })
+    keepToday(shelf, live.current.date, link, stage === "done" ? undefined : { since, pages, index, round }, Date.now())
   }, [address, bonus, link, stage, since, pages, index, round])
 
   const put = useCallback((next: Round) => {

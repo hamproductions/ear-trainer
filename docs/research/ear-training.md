@@ -145,7 +145,12 @@ Statistics:
 
 - [Wikipedia](https://en.wikipedia.org/wiki/Royal_road_progression), citing Ramage 2023 (article not opened): the royal road appears in 40% of Japan's top-20 best-selling singles of all time and in 23% of yearly top-selling songs 1989–2019. The first figure is only about 8 songs.
 - A [corpus paper](https://ceur-ws.org/Vol-3834/paper133.pdf) on 2,419 Japanese songs (1927–2019) finds chord use became more even, mostly between the 1970s and mid-1990s. It gives no progression counts usable here.
-- Frequency ranking of these progressions in anime songs: unknown.
+- **Bass lines counted by hand** in the 1,153 tracks of the pop'n music soundtracks 1 to 20, which hold game music, J-pop and anime themes ([Basement Times](https://basement-times.com/post-3957/)): 4-5-3-6 in 169, 4-5-6 in 104, 4-4-3-6 in 84, 2-5-1-4 in 47, 1-7-6-5-4-3-2-5 in 35, 6-♯5-5-♯4 in 34, 2-5-3-6 in 32, 6-4-5-1 in 31, 6-4-5-3 or 6-2-5-3 in 27, ♭6-♭7-1 in 26, 4-3-2-1 in 23, 6-4-2-3 or 6-4-7-3 in 21, 6-5-4-3-2-1-7-3 and 2-3-4-5-6 in 19 each, 2-5-1-6 and 6-5-4-3 in 18 each, 6-2-5-1 in 15.
+- **Chorus chords of 2024 hits** ([school study](https://handa-h.jp/wp-content/uploads/2026/03/fe80ca2f5ae036b7498fe8ee03bb320d.pdf), only 364 bars): 4-5-3-6 7.69 %, 6-4-5-1 3.29 %, 1-4-5-1 2.47 %, each as share of all bars.
+- **Fifty J-pop hits** ([list by order of use, no counts](https://composing101.sakuraweb.com/chords-list)): IV–V–iii–vi, IV–I–V–vi, IV–V–III–vi, vi–IV–V–I, vi–iii–IV–V, IV–V–vi–iii, I/3–IV–V–vi, vi–V–IV–I, ii–iii–IV–V, IV–III7–vi–I, I–V–IV–I, I–IV–V–I.
+- Counts for anime songs alone: none found that could be opened.
+
+What the app does with it: 34 progressions, the more often counted ones two or three times as likely, each as plain triads from the first day and with sevenths once those are open. About half of the daily lines are one of them, the others are walked freely so that nobody can guess. Not in the app yet, because they need chords over a foreign bass: 6-♯5-5-♯4 and 1-7-♭7-6.
 
 ## D. Sound
 

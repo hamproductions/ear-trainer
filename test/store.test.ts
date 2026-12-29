@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import type { Answer } from "../src/learn/ear"
+import { type Answer, DAY } from "../src/learn/ear"
 import { checksForToday, nextLine } from "../src/learn/session"
 import { findToday, keepToday } from "../src/learn/today"
 import { openRound } from "../src/play/round"
@@ -88,7 +88,7 @@ describe("the answers stay", () => {
     for (const [index, page] of pages.entries()) {
       const fresh = openRound(page.line, 0, page)
       const round = { ...fresh, places: fresh.places.map((one, at) => (at === 1 && !one.given ? { ...one, tries: [one.asked], done: true } : one)) }
-      keepToday(place, "Tue", "#/", { since: 7, pages, index, round })
+      keepToday(place, "Tue", "#/", { since: 7, pages, index, round }, 8)
       const back = findToday(place, "Tue", "#/", undefined, 0)!
       expect(back.since).toBe(7)
       expect(back.pages.map(({ line }) => line)).toEqual(pages.map(({ line }) => line))
@@ -96,9 +96,21 @@ describe("the answers stay", () => {
     }
     expect(findToday(place, "Wed", "#/", undefined, 0)).toBeUndefined()
     expect(findToday(place, "Tue", "#/bass", undefined, 0)).toBeUndefined()
-    keepToday(place, "Tue", "#/", undefined)
+    keepToday(place, "Tue", "#/", undefined, 9)
     expect(findToday(place, "Tue", "#/", undefined, 0)).toBeUndefined()
-    expect(findToday(shelf({ "ear-trainer-today-v1": '[{"date":"Tue","link":"#/","pages":[{}],"index":0,"places":[]}]' }), "Tue", "#/", undefined, 0)).toBeUndefined()
+    expect(findToday(shelf({ "ear-trainer-today-v1": '[null,{"date":"Tue","link":"#/","since":0,"pages":[{}],"index":0,"places":[]}]' }), "Tue", "#/", undefined, 0)).toBeUndefined()
+  })
+
+  test("a window from before midnight leaves the sheet of the new day alone", () => {
+    const place = shelf()
+    const page = nextLine(seeded(4), [], 0)
+    const progress = (since: number) => ({ since, pages: [page], index: 0, round: openRound(page.line, since, page) })
+    keepToday(place, "Tue", "#/", progress(DAY), DAY)
+    keepToday(place, "Wed", "#/", progress(1.1 * DAY), 1.1 * DAY)
+    keepToday(place, "Tue", "#/", progress(DAY), 1.2 * DAY)
+    expect(findToday(place, "Wed", "#/", undefined, 1.2 * DAY)?.since).toBe(1.1 * DAY)
+    keepToday(place, "Fri", "#/", progress(4 * DAY), 4 * DAY)
+    expect(JSON.parse(place.getItem("ear-trainer-today-v1")!)).toHaveLength(1)
   })
 
   test("two devices are put together without doubles", () => {

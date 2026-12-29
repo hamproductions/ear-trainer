@@ -13,7 +13,7 @@ A line is chosen from many possible ones: the chords whose basses and qualities 
 - **Time since last heard:** the gap grows after a right answer and shrinks after a wrong one.
 - **Rematch:** after a mix-up, one of the two sounds comes back within two to six questions. Either of them, so a mistake never gives the next answer away.
 
-A controller keeps practice near 80 percent right by moving between easy and hard items. New items open only when all open ones are steady.
+A controller keeps practice near 80 percent right by moving between easy and hard items. New items open only when all open ones are steady. What has opened stays open, also after a long break or a bad day.
 
 ## After an answer
 Right: the next question. Wrong: "not that one" first, then both sounds next to each other, and a second try. The name and the one different note appear after the second try.

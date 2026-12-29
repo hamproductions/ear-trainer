@@ -1,6 +1,8 @@
 @font-face { font-family: "Hand"; src: url("fonts/hand.woff2") format("woff2"); font-weight: 600; font-display: block; }
 @font-face { font-family: "Plain"; src: url("fonts/plain-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
 @font-face { font-family: "Plain"; src: url("fonts/plain-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Thai"; src: url("fonts/thai-500.woff2") format("woff2"); font-weight: 500; font-display: swap; unicode-range: U+0E00-0E7F; }
+@font-face { font-family: "Thai"; src: url("fonts/thai-700.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+0E00-0E7F; }
 @font-face { font-family: "Music"; src: url("fonts/music.woff2") format("woff2"); font-display: block; }
 
 :root {
@@ -18,7 +20,7 @@
   --home: #f3c12f;
   --pull: #c43a1f;
   --minor: #6b3f78;
-  --plain: "Plain", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  --plain: "Plain", "Thai", "Hiragino Sans", "Noto Sans JP", sans-serif;
   --hand: "Hand", "Klee", "Plain", cursive;
   color-scheme: light;
 }
@@ -28,6 +30,7 @@ html { background: var(--paper); color: var(--ink); font: 500 1rem/1.5 var(--pla
 button { font: inherit; font-weight: 700; color: inherit; background: none; border: 0; padding: 0; touch-action: manipulation; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 3px solid var(--tapped); outline-offset: 2px; }
 h1:focus { outline: none; }
+.keys:focus-visible { outline-offset: -3px; z-index: 1; }
 
 .desk { height: 100svh; max-width: 480px; margin: 0 auto; padding: max(6px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 8px; }
 .top { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
@@ -120,6 +123,9 @@ a { color: inherit; text-underline-offset: 4px; }
 .only { display: grid; }
 .only a { min-height: 44px; display: flex; align-items: center; font-weight: 700; }
 
+@media (max-height: 600px) {
+  .sheet { min-height: 176px; }
+}
 @media (min-width: 820px) {
   .desk { max-width: 860px; gap: 14px; padding-block: 20px; }
   .sheet { min-height: 150px; }
