@@ -27,7 +27,7 @@ test('an interval is as wide as its name', () => {
     const [start, end] = intervalNotes(tonicMidi(key) + step + 12, semitones)
     assert.equal(end - start, semitones, id)
     assert(start >= 48 && end <= 84, `${id} from ${start} to ${end}`)
-    assert.equal((start - tonicMidi(key) - step) % 12, 0)
+    assert(Number.isInteger((start - tonicMidi(key) - step) / 12), `${id} starts on another note`)
   }
 })
 
