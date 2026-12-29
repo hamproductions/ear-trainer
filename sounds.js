@@ -72,7 +72,7 @@ export function chordQuestionVoicing(root, intervals) {
   const withoutFifth = intervals.length > 4
   const upper = intervals
     .filter(interval => !(withoutRoot && interval === 0) && !(withoutFifth && interval === PERFECT_FIFTH))
-    .map(interval => fitMidi(root + interval, 55, 66))
+    .map(interval => fitMidi(root + interval, 62, 73))
     .sort((a, b) => a - b)
   return [fitMidi(root, 37, 48), ...upper]
 }
