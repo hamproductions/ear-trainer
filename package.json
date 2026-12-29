@@ -7,7 +7,7 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node --test test/"
+    "test": "node --test 'test/*.test.js'"
   },
   "devDependencies": {
     "@babel/standalone": "7.29.21",
