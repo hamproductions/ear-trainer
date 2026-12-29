@@ -8,13 +8,14 @@ Seven drills: scale steps, intervals, chords, scales, progressions, chord spelli
 
 ## Work on it
 
-The app is `app.jsx`. The page loads `app.js` and `tailwind.css`, which were made from it with `tools/apps` of [vibe-code-creations at 27d97ce](https://github.com/hamproductions/vibe-code-creations/tree/27d97ce84fb382ee4267a49d946ffb0e75e2266c/tools/apps), where this app lived until December 2026.
+The app is `app.jsx`. What sounds in a question is in `sounds.js`, and `test/` checks that every sound is what its name says. `tailwind.css` was made with `tools/apps` of [vibe-code-creations at 27d97ce](https://github.com/hamproductions/vibe-code-creations/tree/27d97ce84fb382ee4267a49d946ffb0e75e2266c/tools/apps), where this app lived until December 2026.
 
 ```sh
-node scripts/build.mjs
+npm ci
+npm test && npm run build
 ```
 
-checks the page and puts the site into `dist/`. A push to `main` is checked and published by GitHub Actions.
+puts the site into `dist/`. A push to `main` is checked and published by GitHub Actions.
 
 ## Credits
 

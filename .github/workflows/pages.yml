@@ -21,8 +21,10 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - run: node --check app.js
-      - run: node scripts/build.mjs
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
