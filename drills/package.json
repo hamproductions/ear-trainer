@@ -1,0 +1,16 @@
+{
+  "name": "ear-trainer",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test 'test/*.test.js'"
+  },
+  "devDependencies": {
+    "@babel/standalone": "7.29.21",
+    "esbuild": "^0.27.0"
+  }
+}

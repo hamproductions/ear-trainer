@@ -2,15 +2,21 @@
   "name": "ear-trainer",
   "private": true,
   "type": "module",
-  "engines": {
-    "node": ">=20"
-  },
   "scripts": {
-    "build": "node scripts/build.mjs",
-    "test": "node --test 'test/*.test.js'"
+    "dev": "bun scripts/serve.ts",
+    "build": "bun scripts/build.ts",
+    "build:drills": "cd drills && npm ci --no-audit --no-fund && npm test && npm run build",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test ./test"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@babel/standalone": "7.29.21",
-    "esbuild": "^0.27.0"
+    "@types/bun": "^1.5.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.1.2"
   }
 }

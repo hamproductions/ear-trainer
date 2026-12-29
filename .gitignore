@@ -1,4 +1,6 @@
-dist
 node_modules
+dist
+styled-system
 conductor
+*.tsbuildinfo
 .DS_Store

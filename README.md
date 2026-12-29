@@ -1,22 +1,39 @@
 # Ear trainer
 
-ChordVibe Ear Lab: short drills for the ear, with notes on a staff after every answer.
+Hear four bars, write down the bass, the chords and the melody.
 
 **https://hamproductions.github.io/ear-trainer/**
 
-Seven drills: scale steps, intervals, chords, scales, progressions, chord spelling and note reading. Answers by tap or with the number keys. Settings stay in your browser.
+- You write on piano keys, one octave, wide enough for a thumb. A MIDI keyboard, the computer keys and your voice work too. The microphone sound stays on the device.
+- The bass comes first. For a chord, bass and fifth are already lit, you add the third and the seventh.
+- A right answer writes itself and the next bar plays. After a mistake a map of the key shows where the song went and where you went, with the one note that differs.
+- What you mix up comes back more often. [How it learns and how progress is measured](docs/how-it-learns.md), [the research behind it](docs/research/ear-training.md).
+- [Single drills](https://hamproductions.github.io/ear-trainer/drills/) for scale steps, intervals, chords, scales, progressions, chord spelling and note reading, linked from the settings.
+- English and Japanese. Every line, drill and page has its own link. All phrases are written by the program, none is taken from a song.
 
 ## Work on it
 
-The app is `app.jsx`. What sounds in a question is in `sounds.js`, and `test/` checks that every sound is what its name says. `tailwind.css` was made with `tools/apps` of [vibe-code-creations at 27d97ce](https://github.com/hamproductions/vibe-code-creations/tree/27d97ce84fb382ee4267a49d946ffb0e75e2266c/tools/apps), where this app lived until December 2026.
+Needs [Bun](https://bun.sh), and [Node](https://nodejs.org) for the single drills.
 
 ```sh
-npm ci
-npm test && npm run build
+bun install
+bun run build:drills
+bun run dev
+bun run typecheck && bun run test && bun run build
 ```
 
-puts the site into `dist/`. A push to `main` is checked and published by GitHub Actions.
+`bun scripts/fonts.ts` fetches the fonts again after new words were added to `src/ui/text.ts`. A push to `main` is checked and published by GitHub Actions.
+
+| Folder | What |
+|---|---|
+| `src/theory/` | Pitches, scale steps, chords, voicings, melodies |
+| `src/drills/` | A line of four bars and its link |
+| `src/learn/` | What the ear mixes up, what comes next, the proof |
+| `src/play/` | Entering, correcting and explaining answers |
+| `src/audio/`, `src/input/` | Sound, microphone, MIDI |
+| `src/ui/` | The screens |
+| `drills/` | The single drills, an app of their own with their own build and tests |
 
 ## Credits
 
-Piano: Salamander Grand Piano by Alexander Holm, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Built with [Tone.js](https://tonejs.github.io/), [VexFlow](https://www.vexflow.com/) and [React](https://react.dev/). All licences are in [licenses.txt](licenses.txt). The app itself has no licence.
+Piano: Salamander Grand Piano by Alexander Holm, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Bass: Finger Bass YR from FreePats, CC0. Fonts: Zen Kaku Gothic New, Klee One and Noto Music. The single drills use [Tone.js](https://tonejs.github.io/) and [VexFlow](https://www.vexflow.com/). All licences are in [licenses.txt](licenses.txt) and [drills/licenses.txt](drills/licenses.txt). The app itself has no licence.

@@ -4,7 +4,7 @@ import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs
 import Babel from '@babel/standalone'
 import { build } from 'esbuild'
 
-const ADDRESS = 'https://hamproductions.github.io/ear-trainer/'
+const ADDRESS = 'https://hamproductions.github.io/ear-trainer/drills/'
 const SITE = ['app.css', 'tailwind.css', 'icon.svg', 'og.jpg', 'licenses.txt', 'lib']
 const PRESETS = ['react', ['env', { modules: false }]]
 
