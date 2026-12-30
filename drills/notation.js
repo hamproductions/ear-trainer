@@ -103,9 +103,9 @@ export function renderNotation(container, question, visible, drillId) {
 function vexNote(midis, clef, VF) {
   const keys = midis.map(midi => midiToVexKey(midi))
   const note = new VF.StaveNote({ clef, keys, duration: "q" })
-  keys.forEach((key, index) => {
-    if (key.includes("b/")) note.addModifier(new VF.Accidental("b"), index)
-    if (key.includes("#/")) note.addModifier(new VF.Accidental("#"), index)
+  midis.forEach((midi, index) => {
+    const sign = vexNoteName(midi).slice(1)
+    if (sign) note.addModifier(new VF.Accidental(sign), index)
   })
   return note
 }
