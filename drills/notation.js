@@ -1,22 +1,25 @@
+import { NOTE_NAMES } from "./sounds.js"
+import { stepsAboveC } from "./spelling.js"
+
 const LINE_GAP = 10
 const SPACE_ABOVE_LINES = 40
 const STEM = 35
-const FLAT_BELOW = 11
+const SIGN_BELOW = 16
 const CLEF_ABOVE = 15
 const CLEF_BELOW = 58
 const STAVES_APART = 59
 const TOP_LINE_NOTES = { treble: 77, bass: 57, alto: 67, tenor: 64 }
-const DRILL_RANGES = { notes: [60, 79], intervals: [52, 84], scales: [51, 74], progressions: [48, 82], spelling: [57, 68] }
+const DRILL_RANGES = { notes: [60, 79], intervals: [52, 84], scales: [51, 74], progressions: [48, 75], spelling: [57, 68] }
 const CLEF_RANGES = { treble: [60, 83], bass: [36, 59], alto: [48, 71], tenor: [45, 68] }
 const CHORD_RANGES = { treble: [62, 73], bass: [37, 48] }
 
 function staffStep(midi) {
-  return Math.floor(midi / 12) * 7 + "cdefgab".indexOf(vexNoteName(midi)[0])
+  return Math.floor(midi / 12) * 7 + "CDEFGAB".indexOf(NOTE_NAMES[midi % 12][0])
 }
 
 function reach(clef, [low, high]) {
   const y = midi => (staffStep(TOP_LINE_NOTES[clef]) - staffStep(midi)) * LINE_GAP / 2
-  return { above: Math.max(CLEF_ABOVE, STEM + 2 - y(high)), below: Math.max(CLEF_BELOW, y(low) + FLAT_BELOW) }
+  return { above: Math.max(CLEF_ABOVE, STEM + 2 - y(high)), below: Math.max(CLEF_BELOW, y(low) + SIGN_BELOW) }
 }
 
 /** The staff stands where it fits every note the drill can ask for, so neither its place nor its size gives the answer away. */
@@ -73,10 +76,8 @@ export function renderNotation(container, question, visible, drillId) {
     connectorRight.setType(VF.StaveConnector.type.SINGLE_RIGHT)
     connectorRight.setContext(context).draw()
     if (!visible || !question) { fitSvg(); return }
-    const notes = question.notation.notes || []
-    const bassNoteMidi = notes[0]
-    const upperNotes = notes.slice(1)
-    const bassVoiceNote = vexNote([bassNoteMidi], "bass", VF)
+    const [bassNote, ...upperNotes] = writtenNotes(question.notation)
+    const bassVoiceNote = vexNote([bassNote], "bass", VF)
     const trebleVoiceNote = vexNote(upperNotes, "treble", VF)
     const bassVoice = new VF.Voice({ num_beats: 1, beat_value: 4 }).addTickables([bassVoiceNote])
     const trebleVoice = new VF.Voice({ num_beats: 1, beat_value: 4 }).addTickables([trebleVoiceNote])
@@ -91,8 +92,7 @@ export function renderNotation(container, question, visible, drillId) {
   stave.addClef(clefType)
   stave.setContext(context).draw()
   if (!visible || !question) { fitSvg(); return }
-  const groups = question.notation.notes.map(note => [note])
-  const notes = groups.map(group => vexNote(group, clefType, VF))
+  const notes = writtenNotes(question.notation).map(note => vexNote([note], clefType, VF))
   const voice = new VF.Voice({ num_beats: Math.max(1, notes.length), beat_value: 4 })
   voice.addTickables(notes)
   new VF.Formatter().joinVoices([voice]).format([voice], Math.max(1, Math.round(staveWidth * 0.74)))
@@ -100,23 +100,24 @@ export function renderNotation(container, question, visible, drillId) {
   fitSvg()
 }
 
-function vexNote(midis, clef, VF) {
-  const keys = midis.map(midi => midiToVexKey(midi))
-  const note = new VF.StaveNote({ clef, keys, duration: "q" })
-  midis.forEach((midi, index) => {
-    const sign = vexNoteName(midi).slice(1)
+/** A sign counts for its own line until the end of the bar, so a note without a sign on that line needs a natural. */
+function writtenNotes({ notes, names }) {
+  const inForce = {}
+  return notes.map((midi, index) => {
+    const name = names?.[index] ?? NOTE_NAMES[midi % 12]
+    const own = name.slice(1)
+    const octave = Math.round((midi - stepsAboveC(name)) / 12) - 1
+    const line = `${name[0]}${octave}`
+    const sign = own || (inForce[line] ? "n" : "")
+    inForce[line] = own
+    return { key: `${name}/${octave}`, sign }
+  })
+}
+
+function vexNote(written, clef, VF) {
+  const note = new VF.StaveNote({ clef, keys: written.map(({ key }) => key), duration: "q" })
+  written.forEach(({ sign }, index) => {
     if (sign) note.addModifier(new VF.Accidental(sign), index)
   })
   return note
-}
-
-function midiToVexKey(midi) {
-  const note = vexNoteName(midi)
-  const octave = Math.floor(midi / 12) - 1
-  return `${note}/${octave}`
-}
-
-function vexNoteName(midi) {
-  const names = ["c", "db", "d", "eb", "e", "f", "f#", "g", "ab", "a", "bb", "b"]
-  return names[((midi % 12) + 12) % 12]
 }

@@ -3,6 +3,7 @@ import {
   chordIntervals, chordNotes, chordQuestionVoicing, contextChord, fitMidi, intervalNotes, romanOffset, scaleNotes, tonicMidi
 } from "./sounds.js"
 import { renderNotation } from "./notation.js"
+import { chordDegrees, spellInterval, spellNotes, spellRoman } from "./spelling.js"
 
 const { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } = React
 
@@ -57,8 +58,7 @@ function formatChordLabel(chordId, style) {
   return fmt[chordId] ?? chordId
 }
 
-const NOTE_DISPLAY = { "Db":"D♭","Eb":"E♭","Gb":"G♭","Ab":"A♭","Bb":"B♭","F#":"F♯" }
-function displayNote(n) { return NOTE_DISPLAY[n] || n }
+function displayNote(name) { return name.replace("b", "♭").replace("#", "♯") }
 
 const PIANO_NOTES = ["C","Db","D","Eb","E","F","Gb","G","Ab","A","Bb","B"]
 const PIANO_WHITE = ["C","D","E","F","G","A","B"]
@@ -388,7 +388,7 @@ function App() {
       return {
         title: "Functional Note", prompt: "Which scale degree was it?", answerId: degree.id, tonicName,
         answers: settings.degrees.map(id => { const item = DEGREES.find(entry => entry.id === id); return { id, label: item.label, subtitle: item.subtitle } }),
-        notation: { title: `${degree.label} in ${tonicName}`, subtitle: midiName(midi), notes: [midi] },
+        notation: { title: `${degree.label} in ${tonicName}`, subtitle: midiName(midi), notes: [midi], names: spellNotes(tonicName, [degree.id], [midi]) },
         targetStart: cadence(tonic).length, playback: [...cadence(tonic), { type: "note", midi, role: "target" }]
       }
     }
@@ -396,11 +396,12 @@ function App() {
       const intervalId = pickItem(settings.intervals, "intervals")
       lastQuestionRef.current.intervals = intervalId
       const item = INTERVALS.find(entry => entry.id === intervalId) || INTERVALS[0]
-      const [start, end] = intervalNotes(tonic + randomItem([0, 2, 4, 5, 7, 9]) + 12, item.semitones)
+      const [startDegree, startSteps] = randomItem([["1", 0], ["2", 2], ["3", 4], ["4", 5], ["5", 7], ["6", 9]])
+      const [start, end] = intervalNotes(tonic + startSteps + 12, item.semitones)
       return {
         title: "Interval", prompt: "Which interval was it?", answerId: item.id, tonicName,
         answers: settings.intervals.map(id => INTERVALS.find(entry => entry.id === id)),
-        notation: { title: item.label, subtitle: `${midiName(start)} → ${midiName(end)}`, notes: [start, end] },
+        notation: { title: item.label, subtitle: `${midiName(start)} → ${midiName(end)}`, notes: [start, end], names: spellInterval(tonicName, startDegree, item.id) },
         targetStart: 0, playback: [{ type: "note", midi: start, role: "target" }, { type: "note", midi: end, role: "target", targetTail: true }]
       }
     }
@@ -412,7 +413,7 @@ function App() {
       return {
         title: "Chord Quality", prompt: "Which chord quality was it?", answerId: item.id, tonicName,
         answers: settings.chords.map(id => { const c = CHORDS.find(entry => entry.id === id); return { ...c, label: formatChordLabel(c.id, settings.chordSymbol) || c.label } }),
-        notation: { title: formatChord(displayNote(tonicName), item.id, settings.chordSymbol), subtitle: item.subtitle, notes: voicing, chord: true },
+        notation: { title: formatChord(displayNote(tonicName), item.id, settings.chordSymbol), subtitle: item.subtitle, notes: voicing, names: spellNotes(tonicName, chordDegrees(item.id), voicing), chord: true },
         targetStart: 0, playback: [{ type: "chord", notes: voicing, role: "target" }]
       }
     }
@@ -425,7 +426,7 @@ function App() {
       return {
         title: "Scale / Mode", prompt: "Which scale or mode was it?", answerId: item.id, tonicName,
         answers: settings.scales.map(id => SCALES.find(entry => entry.id === id)),
-        notation: { title: `${tonicName} ${item.label}`, subtitle: item.subtitle, notes },
+        notation: { title: `${tonicName} ${item.label}`, subtitle: item.subtitle, notes, names: spellNotes(tonicName, item.subtitle.split(" "), notes) },
         targetStart: 1, playback: [{ type: "note", midi: root, role: "context" }, ...notes.map((midi, index) => ({ type: "note", midi, short: true, role: "target", targetTail: index === notes.length - 1 }))]
       }
     }
@@ -440,11 +441,12 @@ function App() {
       const answerPc = ((rootPc + interval.semitones) % 12 + 12) % 12
       const answerNote = NOTE_NAMES[answerPc]
       const midi = fitMidi(60 + answerPc, 57, 68)
+      const names = spellNotes(tonicName, [interval.id], [midi])
       return {
         title: "Chord Spelling", prompt: `What's the ${interval.label} of ${formatChord(displayNote(tonicName), chord.id, settings.chordSymbol)}?`,
         answerId: normNote(answerNote), tonicName, usePiano: true,
         answers: PIANO_NOTES.map(n => ({ id: n, label: n, subtitle: "" })),
-        notation: { title: displayNote(answerNote), subtitle: `${interval.label} of ${formatChord(displayNote(tonicName), chord.id, settings.chordSymbol)}`, notes: [midi] },
+        notation: { title: displayNote(names[0]), subtitle: `${interval.label} of ${formatChord(displayNote(tonicName), chord.id, settings.chordSymbol)}`, notes: [midi], names },
         targetStart: 0, playback: [{ type: "note", midi, role: "target" }]
       }
     }
@@ -459,7 +461,7 @@ function App() {
         title: "Sight Reading", prompt: "Name this note",
         answerId: normNote(answerNote), tonicName: "", usePiano: true,
         answers: PIANO_NOTES.map(n => ({ id: n, label: n, subtitle: "" })),
-        notation: { title: answerNote, subtitle: midiName(midi), notes: [midi], clef: clef.vexId, sightRead: true },
+        notation: { title: displayNote(answerNote), subtitle: midiName(midi), notes: [midi], names: [answerNote], clef: clef.vexId, sightRead: true },
         targetStart: 0, playback: [{ type: "note", midi, role: "target" }]
       }
     }
@@ -469,10 +471,14 @@ function App() {
     const progressionEvents = item.steps.map(([roman, chordId]) => {
       return { type: "chord", notes: chordNotes(tonic + romanOffset(roman), chordIntervals(chordId)), role: "target" }
     })
+    const shown = item.steps.map(([roman, chordId], index) => {
+      const notes = progressionEvents[index].notes.slice(0, 3)
+      return { notes, names: spellNotes(spellRoman(tonicName, roman), chordDegrees(chordId), notes) }
+    })
     return {
       title: "Progression", prompt: "Which progression was it?", answerId: item.id, tonicName,
       answers: settings.progressions.map(id => PROGRESSIONS.find(entry => entry.id === id)),
-      notation: { title: item.label, subtitle: item.subtitle, notes: progressionEvents.flatMap(event => event.notes.slice(0, 3)).slice(0, 8) },
+      notation: { title: item.label, subtitle: item.subtitle, notes: shown.flatMap(chord => chord.notes).slice(0, 8), names: shown.flatMap(chord => chord.names).slice(0, 8) },
       targetStart: 0, playback: progressionEvents
     }
   }
@@ -609,7 +615,7 @@ function App() {
       const nextCorrect = current.correct + (correct ? 1 : 0)
       const nextTotal = current.total + 1
       const nextStreak = correct ? current.streak + 1 : 0
-      const nextMistakes = correct ? current.mistakes : [...current.mistakes, { kind: settings.drillId, expectedId: question.answerId, expectedLabel: question.answers.find(item => item.id === question.answerId)?.label || question.answerId }]
+      const nextMistakes = correct ? current.mistakes : [...current.mistakes, { kind: settings.drillId, expectedId: question.answerId, expectedLabel: question.usePiano ? question.notation.title : question.answers.find(item => item.id === question.answerId)?.label || question.answerId }]
       return { total: nextTotal, correct: nextCorrect, streak: nextStreak, best: Math.max(current.best, nextStreak), mistakes: nextMistakes }
     })
     setRun(current => ({ ...current, correct: current.correct + (correct ? 1 : 0) }))
@@ -635,7 +641,7 @@ function App() {
   const startDisabled = audioState === "loading"
   const startLabel = audioState === "loading" ? "Loading..." : audioState === "error" ? "Retry" : "Start"
   const weakSpots = Object.values(stats.mistakes.reduce((acc, item) => {
-    const key = item.expectedId
+    const key = item.expectedLabel
     if (!acc[key]) acc[key] = { ...item, count: 0 }
     acc[key].count += 1
     return acc
@@ -852,7 +858,7 @@ function App() {
               <div className="mt-3 fade-up">
                 <NoteInput onSubmit={id => submitAnswer(id)} disabled={phase !== "answering"} />
                 <div className="mt-2">
-                  <PianoKeyboard onNote={id => submitAnswer(id)} feedback={feedback} correctId={question?.answerId} disabled={phase !== "answering"} />
+                  <PianoKeyboard onNote={id => submitAnswer(id)} feedback={feedback} correctId={question?.answerId} correctName={question?.notation.names[0]} disabled={phase !== "answering"} />
                 </div>
               </div>
             ) : (
@@ -1108,7 +1114,7 @@ function NoteInput({ onSubmit, disabled }) {
   )
 }
 
-function PianoKeyboard({ onNote, feedback, correctId, disabled }) {
+function PianoKeyboard({ onNote, feedback, correctId, correctName, disabled }) {
   const whiteW = "calc((100% - 6px) / 7)"
   return (
     <div className="relative mx-auto w-full max-w-lg select-none" style={{ height: "120px" }} onMouseDown={keepFocus}>
@@ -1127,7 +1133,7 @@ function PianoKeyboard({ onNote, feedback, correctId, disabled }) {
               className={`${bg} relative cursor-pointer rounded-b-lg border border-white/20 text-ink transition-all active:bg-gray-200`}
               style={{ width: whiteW, minHeight: "44px" }}
             >
-              <span className="absolute bottom-2 left-1/2 -translate-x-1/2 font-mono text-[10px] font-medium note-name">{note}</span>
+              <span className="absolute bottom-2 left-1/2 -translate-x-1/2 font-mono text-[10px] font-medium note-name">{isCorrect ? correctName : note}</span>
             </button>
           )
         })}
@@ -1149,7 +1155,7 @@ function PianoKeyboard({ onNote, feedback, correctId, disabled }) {
                 className={`${bg} pointer-events-auto absolute right-[-28%] z-10 h-full w-[56%] cursor-pointer rounded-b-md border border-white/10 transition-all active:bg-gray-700`}
                 style={{ minHeight: "44px" }}
               >
-                <span className="absolute bottom-1.5 left-1/2 -translate-x-1/2 font-mono text-[8px] text-white/80">{black}</span>
+                <span className="absolute bottom-1.5 left-1/2 -translate-x-1/2 font-mono text-[8px] text-white/80">{isCorrect ? correctName : black}</span>
               </button>
             </div>
           )
