@@ -127,6 +127,7 @@ export function Desk({ day, settings, words, wide, free, onSettings }: Props) {
   const here = place ?? penciled
   const name = stage === "listening back" ? nameOf(line.parsed) : undefined
   const waiting = round.draftAt !== undefined || penciled !== undefined
+  const canUndo = waiting || round.draft.third !== undefined || round.draft.seventh !== undefined
   const pause = place?.domain === "chord" ? PAUSE.chord : PAUSE.note
   const rights = places.filter(({ done, given, tries, asked }) => done && !given && !round.check && tries.at(-1) === asked).length
 
@@ -152,15 +153,15 @@ export function Desk({ day, settings, words, wide, free, onSettings }: Props) {
       {stage === "listening back" ? (
         <button type="button" className="solid whole" onClick={day.forward}>{words.goOn}</button>
       ) : (
-        <div className="answer">
+        <div className="answer" onMouseDown={(event) => event.preventDefault()}>
           <div className="reading">
             {place?.domain === "chord" ? <strong className="hand" aria-label={words.yourChord}>{chord?.symbol || "…"}</strong> : (
               <button type="button" className="line" aria-pressed={singing.state === "on"} onClick={() => void singing.toggle()}>{singing.state === "on" ? words.singing : words.sing}</button>
             )}
             {singing.state === "failed" && place?.domain !== "chord" && <small>{words.micFailed}</small>}
           </div>
-          <button type="button" className="line" disabled={!waiting && round.draft.third === undefined && round.draft.seventh === undefined} onClick={() => send({ type: "undo" })}>{words.undo}</button>
-          <button type="button" className="solid" disabled={!waiting} onClick={() => send({ type: "write" })}>{words.write}{waiting && settings.writesItself && <i key={round.draftAt ?? penciled?.pencil?.at} style={{ "--pause": `${pause}ms` } as CSSProperties} />}</button>
+          <button type="button" className="line" aria-disabled={!canUndo} onClick={() => canUndo && send({ type: "undo" })}>{words.undo}</button>
+          <button type="button" className="solid" aria-disabled={!waiting} onClick={() => waiting && send({ type: "write" })}>{words.write}{waiting && settings.writesItself && <i key={round.draftAt ?? penciled?.pencil?.at} style={{ "--pause": `${pause}ms` } as CSSProperties} />}</button>
         </div>
       )}
       <Keyboard

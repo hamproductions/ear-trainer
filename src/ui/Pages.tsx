@@ -98,15 +98,16 @@ interface ChoiceProps<Value extends string> {
   title: string
   value: Value
   options: [Value, string][]
+  isLanguage?: boolean
   onChange(value: Value): void
 }
 
-function Choice<Value extends string>({ title, value, options, onChange }: ChoiceProps<Value>) {
+function Choice<Value extends string>({ title, value, options, isLanguage, onChange }: ChoiceProps<Value>) {
   return (
     <fieldset>
       <legend>{title}</legend>
       {options.map(([id, label]) => (
-        <label key={id}><input type="radio" name={title} checked={id === value} onChange={() => onChange(id)} />{label}</label>
+        <label key={id} lang={isLanguage ? id : undefined}><input type="radio" name={title} checked={id === value} onChange={() => onChange(id)} />{label}</label>
       ))}
     </fieldset>
   )
@@ -139,7 +140,7 @@ export function SettingsPage({ settings, words, notebook, midi, onChange, onNote
   }
   return (
     <Frame title={words.settings} words={words} onBack={onBack}>
-      <Choice title={words.language} value={settings.language} options={Object.entries(LANGUAGES).map(([id, { name }]) => [id as Language, name])} onChange={(language) => onChange({ language })} />
+      <Choice title={words.language} value={settings.language} options={Object.entries(LANGUAGES).map(([id, { name }]) => [id as Language, name])} isLanguage onChange={(language) => onChange({ language })} />
       <Choice title={words.sound} value={settings.output} options={[["phone speaker", words.phone], ["headphones", words.headphones]]} onChange={(output) => onChange({ output })} />
       <Choice title={words.writes} value={settings.writesItself ? "yes" : "no"} options={[["yes", words.yes], ["no", words.no]]} onChange={(value) => onChange({ writesItself: value === "yes" })} />
       <Choice<KeyLabels> title={words.keyLabels} value={settings.keyLabels} options={[["steps", words.labelSteps], ["letters", words.labelLetters], ["none", words.labelNone]]} onChange={(keyLabels) => onChange({ keyLabels })} />

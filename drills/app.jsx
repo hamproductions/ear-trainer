@@ -3,7 +3,7 @@ import {
   chordIntervals, chordNotes, chordQuestionVoicing, contextChord, fitMidi, intervalNotes, romanOffset, scaleNotes, tonicMidi
 } from "./sounds.js"
 
-const { useEffect, useMemo, useRef, useState, useCallback } = React
+const { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } = React
 
 const STORAGE_KEY = "chordvibe-ear-lab-v4"
 const KEY_HINTS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="]
@@ -130,6 +130,7 @@ const DEFAULTS = {
   autoplay: true,
   revealNotation: true,
   tonalContext: true,
+  shortcuts: true,
   tonicPool: "starter",
   noteMode: "functional",
   presentMode: "both",
@@ -162,6 +163,7 @@ function normalizeSettings(input) {
     autoplay: Boolean(source.autoplay),
     revealNotation: Boolean(source.revealNotation),
     tonalContext: Boolean(source.tonalContext),
+    shortcuts: Boolean(source.shortcuts),
     tonicPool: ["starter", "circle", "chromatic"].includes(source.tonicPool) ? source.tonicPool : DEFAULTS.tonicPool,
     noteMode,
     degrees: normalizeList(source.degrees, DEFAULTS.degrees, DEGREES.map(item => item.id)),
@@ -238,8 +240,9 @@ function App() {
 
   useEffect(() => {
     const onKey = event => {
-      if (event.target.closest("input") || event.target.closest("select")) return
+      if (event.target.closest("input, select, dialog")) return
       if (view !== "practice") return
+      if (event.target.closest("button") && (event.key === " " || event.key === "Enter")) return
       if (event.key === " ") {
         event.preventDefault()
         replayPrompt()
@@ -248,6 +251,7 @@ function App() {
         event.preventDefault()
         replayTarget()
       }
+      if (!settings.shortcuts || event.metaKey || event.ctrlKey || event.altKey) return
       if (question?.usePiano && phase === "answering") {
         const pianoIdx = PIANO_KEYS.indexOf(event.key.toLowerCase())
         if (pianoIdx >= 0) {
@@ -263,7 +267,15 @@ function App() {
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [view, phase, question])
+  }, [view, phase, question, settings.shortcuts])
+
+  const headingRef = useRef(null)
+  const shownViewRef = useRef(view)
+  useEffect(() => {
+    const arrived = shownViewRef.current !== view
+    shownViewRef.current = view
+    if (arrived || (view === "practice" && document.activeElement === document.body)) headingRef.current?.focus({ preventScroll: true })
+  }, [view, question])
 
   const summary = useMemo(() => {
     if (settings.drillId === "notes") {
@@ -691,13 +703,14 @@ function App() {
 
       {view === "setup" && (
         <main className="relative flex flex-1 flex-col">
-          <nav className="relative z-10 border-b border-white/[0.04]">
+          <nav aria-label="Drills" className="relative z-10 border-b border-white/[0.04]">
             <div className="mx-auto flex max-w-6xl gap-0 overflow-x-auto px-2 sm:px-4">
               {DRILLS.map(drill => (
                 <button
                   key={drill.id}
+                  aria-pressed={settings.drillId === drill.id}
                   onClick={() => setSettings(current => ({ ...current, drillId: drill.id }))}
-                  className={`group relative flex-shrink-0 cursor-pointer px-4 py-3.5 text-center transition-all sm:px-6 sm:py-4 ${settings.drillId === drill.id ? "tab-active text-white" : "text-mist hover:text-mist"}`}
+                  className={`group relative flex-shrink-0 cursor-pointer px-4 py-3.5 text-center transition-all sm:px-6 sm:py-4 ${settings.drillId === drill.id ? "tab-active text-white" : "text-mist hover:text-white"}`}
                 >
                   <span className="font-display text-sm font-semibold uppercase tracking-[0.12em] sm:text-base">{drill.label}</span>
                 </button>
@@ -708,9 +721,9 @@ function App() {
           <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-6 sm:px-6 sm:py-10 md:px-8">
             <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:gap-12">
               <div className="flex-1">
-                <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-accent/80">{selectedDrill.subtitle}</p>
-                <h2 className="mt-3 font-display text-5xl font-bold uppercase leading-[0.9] tracking-wide sm:text-6xl lg:text-7xl gradient-text">{selectedDrill.label}</h2>
-                <p className="mt-4 font-mono text-sm leading-relaxed text-mist/70">{summary}</p>
+                <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-accent">{selectedDrill.subtitle}</p>
+                <h2 ref={headingRef} tabIndex={-1} className="mt-3 font-display text-5xl font-bold uppercase leading-[0.9] tracking-wide sm:text-6xl lg:text-7xl gradient-text">{selectedDrill.label}</h2>
+                <p className="mt-4 font-mono text-sm leading-relaxed text-mist">{summary}</p>
 
                 <div className="mt-6 flex flex-wrap gap-2">
                   {[
@@ -724,13 +737,14 @@ function App() {
                 </div>
 
                 <div className="mt-8">
-                  <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.25em] text-mist/70">Quick Select</p>
+                  <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.25em] text-mist">Quick Select</p>
                   <div className="flex gap-2">
                     {["basic", "essentials", "all"].map(id => (
                       <button
                         key={id}
+                        aria-pressed={activeQuickSet === id}
                         onClick={() => applyQuickSet(id)}
-                        className={`cursor-pointer rounded-lg px-5 py-2.5 font-mono text-xs font-medium uppercase tracking-[0.15em] transition-all ${activeQuickSet === id ? "bg-accent text-white shadow-lg shadow-accent/25" : "glass text-mist hover:text-white hover:bg-white/[0.06]"}`}
+                        className={`cursor-pointer rounded-lg px-5 py-2.5 font-mono text-xs font-medium uppercase tracking-[0.15em] transition-all ${activeQuickSet === id ? "bg-accent text-ink shadow-lg shadow-accent/25" : "glass text-mist hover:text-white hover:bg-white/[0.06]"}`}
                       >
                         {id}
                       </button>
@@ -741,7 +755,7 @@ function App() {
 
               <div className="flex flex-col gap-3 sm:flex-row lg:flex-col lg:w-60">
                 <button onClick={() => setShowOptions(true)} className="group flex-1 cursor-pointer glass rounded-2xl px-5 py-5 text-left transition-all hover:bg-white/[0.06] hover:border-accent/20 hover:shadow-lg hover:shadow-accent/5">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-mist/80">Setup</p>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-mist">Setup</p>
                   <p className="mt-1.5 font-display text-2xl font-bold uppercase tracking-wide">Options</p>
                 </button>
                 <button onClick={startRun} disabled={startDisabled} className="start-btn flex-1 cursor-pointer rounded-2xl px-5 py-6 text-left disabled:cursor-wait disabled:opacity-50">
@@ -760,12 +774,12 @@ function App() {
             <div className="mb-2 flex items-center justify-between sm:mb-3">
               <div className="flex items-center gap-3">
                 <span className="font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-accent">{selectedDrill.label}</span>
-                <span className="font-mono text-xs tabular-nums text-mist/80">{practiceLabel}</span>
+                <span className="font-mono text-xs tabular-nums text-mist">{practiceLabel}</span>
               </div>
               <div className="flex items-center gap-2">
-                <button onClick={replayPrompt} className="glass cursor-pointer rounded-lg px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.15em] text-mist transition hover:text-white hover:bg-white/[0.06]">
+                <button onClick={replayPrompt} aria-label="Replay" className="glass cursor-pointer rounded-lg px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.15em] text-mist transition hover:text-white hover:bg-white/[0.06]">
                   <span className="hidden sm:inline">Replay </span>
-                  <span className="text-accent/70">␣</span>
+                  <span className="text-accent">␣</span>
                 </button>
                 <button onClick={stopRun} className="glass cursor-pointer rounded-lg px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.15em] text-mist transition hover:text-coral hover:bg-coral/5">Stop</button>
               </div>
@@ -776,22 +790,26 @@ function App() {
             </div>
 
             <div className={`glass-strong mt-3 rounded-2xl p-4 text-center sm:mt-4 sm:p-5 ${isWaiting ? "listening-pulse" : ""}`}>
-              <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-accent/70">{question?.title || selectedDrill.label}</p>
-              <div className="mt-1 font-mono text-[9px] uppercase tracking-[0.3em] text-mist/30">
+              <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-accent">{question?.title || selectedDrill.label}</p>
+              <div className="mt-1 font-mono text-[9px] uppercase tracking-[0.3em] text-mist">
                 {phase === "prepare" && "ready"}
                 {phase === "context" && "context"}
                 {phase === "target" && "target"}
                 {phase === "answering" && "answer"}
                 {phase === "feedback" && "feedback"}
               </div>
-              <h2 className="mt-2 font-display text-xl font-bold leading-tight tracking-wide sm:text-2xl md:text-3xl">
+              <p role="status" style={UNSEEN}>
+                {phase === "answering" && question?.prompt}
+                {phase === "feedback" && (feedback?.correct ? `Right, ${question?.notation.title}` : `Wrong, it was ${question?.notation.title}`)}
+              </p>
+              <h2 ref={headingRef} tabIndex={-1} className="mt-2 font-display text-xl font-bold leading-tight tracking-wide sm:text-2xl md:text-3xl">
                 {phase === "prepare" && "Listen..."}
                 {phase === "context" && "Hear The Key"}
                 {phase === "target" && "Hear The Question"}
                 {phase === "answering" && question?.prompt}
                 {phase === "feedback" && <span className={feedback?.correct ? "gradient-text" : "text-coral"}>{question?.notation.title}</span>}
               </h2>
-              <p className="mt-1 font-mono text-[11px] text-mist/80 sm:text-xs">
+              <p className="mt-1 font-mono text-[11px] text-mist sm:text-xs">
                 {phase === "prepare" && "Ready."}
                 {phase === "context" && "Cadence only. Hold the key in your ear."}
                 {phase === "target" && "Question only. This is the part you identify."}
@@ -820,7 +838,7 @@ function App() {
                 </div>
               </div>
             ) : (
-              <div className={`mt-3 grid gap-1.5 sm:gap-2 ${answerCols}`}>
+              <div className={`mt-3 grid gap-1.5 sm:gap-2 ${answerCols}`} onMouseDown={keepFocus}>
                 {(question?.answers || []).map((answer, index) => {
                   const isCorrect = feedback && answer.id === question.answerId
                   const isWrong = feedback && !feedback.correct && answer.id === feedback.answerId
@@ -830,17 +848,17 @@ function App() {
                   return (
                     <button
                       key={answer.id}
-                      disabled={phase !== "answering"}
+                      aria-disabled={phase !== "answering"}
                       onClick={() => submitAnswer(answer.id)}
-                      className={`answer-btn fade-up cursor-pointer rounded-xl ${extra} min-h-[48px] px-3 py-2.5 text-left sm:px-4 sm:py-3 ${phase === "answering" ? "hover:bg-white/[0.06] hover:shadow-lg hover:shadow-accent/5" : ""} disabled:cursor-default`}
+                      className={`answer-btn fade-up cursor-pointer rounded-xl ${extra} min-h-[48px] px-3 py-2.5 text-left sm:px-4 sm:py-3 ${phase === "answering" ? "hover:bg-white/[0.06] hover:shadow-lg hover:shadow-accent/5" : ""}`}
                       style={{ animationDelay: `${Math.min(index, 8) * 30}ms` }}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="min-w-0">
                           <span className="block truncate font-display text-base font-semibold leading-tight sm:text-lg">{answer.label}</span>
-                          <span className="mt-0.5 block truncate font-mono text-[10px] leading-tight text-mist/80 sm:text-xs">{answer.subtitle}</span>
+                          <span className="mt-0.5 block truncate font-mono text-[10px] leading-tight text-mist sm:text-xs">{answer.subtitle}</span>
                         </div>
-                        {KEY_HINTS[index] && <span className="hidden flex-shrink-0 font-mono text-[10px] text-accent/50 sm:block">{KEY_HINTS[index]}</span>}
+                        {settings.shortcuts && KEY_HINTS[index] && <span className="hidden flex-shrink-0 font-mono text-[10px] text-accent sm:block">{KEY_HINTS[index]}</span>}
                       </div>
                     </button>
                   )
@@ -855,13 +873,13 @@ function App() {
         <main className="relative flex flex-1 items-center justify-center px-4 py-8">
           <div className="relative z-10 w-full max-w-2xl fade-up">
             <div className="glass-strong rounded-2xl p-6 text-center sm:p-8 md:p-10">
-              <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-accent/70">
+              <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-accent">
                 {stoppedRunRef.current ? "Session Stopped" : "Set Complete"}
               </p>
-              <h2 className="mt-4 font-display text-7xl font-bold uppercase leading-none md:text-8xl">
+              <h2 ref={headingRef} tabIndex={-1} className="mt-4 font-display text-7xl font-bold uppercase leading-none md:text-8xl">
                 <span className="gradient-text">{run.correct}</span>
-                <span className="text-accent/50 mx-1">/</span>
-                <span className="text-white/40">{run.total === 0 ? run.index : (stoppedRunRef.current ? run.index : run.total)}</span>
+                <span className="text-accent mx-1">/</span>
+                <span className="text-white/80">{run.total === 0 ? run.index : (stoppedRunRef.current ? run.index : run.total)}</span>
               </h2>
 
               <div className="mt-8 grid grid-cols-3 gap-3">
@@ -871,7 +889,7 @@ function App() {
                   ["Questions", String(stats.total)]
                 ].map(([label, value]) => (
                   <div key={label} className="glass rounded-xl px-3 py-4 sm:px-4">
-                    <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-mist/70">{label}</p>
+                    <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-mist">{label}</p>
                     <p className="mt-2 font-display text-3xl font-bold tabular-nums sm:text-4xl">{value}</p>
                   </div>
                 ))}
@@ -879,15 +897,15 @@ function App() {
 
               {weakSpots.length > 0 && (
                 <div className="mt-8 text-left">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-coral/60">Weak Spots</p>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-coral">Weak Spots</p>
                   <div className="mt-3 grid gap-2">
                     {weakSpots.slice(0, 5).map((item, index) => (
                       <div key={`${item.expectedId}-${index}`} className="glass flex items-center justify-between rounded-xl px-4 py-3">
                         <div>
-                          <span className="font-mono text-[9px] uppercase tracking-[0.15em] text-mist/70">{item.kind}</span>
+                          <span className="font-mono text-[9px] uppercase tracking-[0.15em] text-mist">{item.kind}</span>
                           <span className="ml-2 font-display text-base font-semibold uppercase">{item.expectedLabel}</span>
                         </div>
-                        <span className="font-mono text-sm text-coral/80">{item.count}x</span>
+                        <span className="font-mono text-sm text-coral">{item.count}x</span>
                       </div>
                     ))}
                   </div>
@@ -904,14 +922,14 @@ function App() {
       )}
 
       {showOptions && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-3 sm:items-center sm:p-4" style={{background:'rgba(8,11,20,0.85)',backdropFilter:'blur(8px)',WebkitBackdropFilter:'blur(8px)'}} onClick={e => { if (e.target === e.currentTarget) setShowOptions(false) }}>
-          <div className="glass-strong my-4 w-full max-w-2xl rounded-2xl p-5 shadow-2xl shadow-black/40 sm:p-6 md:p-8">
+        <Window title={`Options: ${selectedDrill.label}`} onClose={() => setShowOptions(false)}>
+          <div style={{ margin: "auto 0" }} className="glass-strong w-full max-w-2xl rounded-2xl p-5 shadow-2xl shadow-black/40 sm:p-6 md:p-8">
             <div className="mb-5 flex items-start justify-between gap-4">
               <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-accent/70">Options</p>
+                <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-accent">Options</p>
                 <h2 className="mt-1 font-display text-3xl font-bold uppercase tracking-wide gradient-text sm:text-4xl">{selectedDrill.label}</h2>
               </div>
-              <button onClick={() => setShowOptions(false)} className="glass cursor-pointer rounded-lg px-3 py-2 font-mono text-[10px] uppercase tracking-[0.15em] text-mist/80 transition hover:text-white hover:bg-white/[0.06]">Close</button>
+              <button onClick={() => setShowOptions(false)} className="glass cursor-pointer rounded-lg px-3 py-2 font-mono text-[10px] uppercase tracking-[0.15em] text-mist transition hover:text-white hover:bg-white/[0.06]">Close</button>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
@@ -929,6 +947,7 @@ function App() {
               <ToggleCard label="Autoplay Next" checked={settings.autoplay} onChange={checked => setSettings(current => ({ ...current, autoplay: checked }))} />
               <ToggleCard label="Show Notation" checked={settings.revealNotation} onChange={checked => setSettings(current => ({ ...current, revealNotation: checked }))} />
               <ToggleCard label="Tonal Context" checked={settings.tonalContext} onChange={checked => setSettings(current => ({ ...current, tonalContext: checked }))} />
+              <ToggleCard label="Answer With Computer Keys" checked={settings.shortcuts} onChange={checked => setSettings(current => ({ ...current, shortcuts: checked }))} />
             </div>
 
             {settings.drillId === "notes" && settings.noteMode === "functional" && (
@@ -959,16 +978,33 @@ function App() {
               <OptionGroup title="Clefs" items={CLEFS} selected={settings.readingClefs} onToggle={id => setSettings(current => ({ ...current, readingClefs: toggleList(current.readingClefs, id, CLEFS.map(item => item.id)) }))} />
             )}
           </div>
-        </div>
+        </Window>
       )}
     </div>
+  )
+}
+
+const UNSEEN = { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" }
+const WHOLE_SCREEN = { width: "100%", height: "100%", maxWidth: "none", maxHeight: "none", margin: 0, border: 0, color: "inherit", background: "rgba(8,11,20,0.85)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)" }
+
+function Window({ title, onClose, children }) {
+  const ref = useRef(null)
+  useLayoutEffect(() => {
+    const opened = ref.current
+    opened.showModal()
+    return () => opened.close()
+  }, [])
+  return (
+    <dialog ref={ref} aria-label={title} className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-3 sm:p-4" style={WHOLE_SCREEN} onCancel={event => { event.preventDefault(); onClose() }} onClick={event => { if (event.target === event.currentTarget) onClose() }}>
+      {children}
+    </dialog>
   )
 }
 
 function SelectCard({ label, value, onChange, options }) {
   return (
     <label className="glass block rounded-xl p-3">
-      <span className="mb-1.5 block font-mono text-[9px] uppercase tracking-[0.2em] text-mist/70">{label}</span>
+      <span className="mb-1.5 block font-mono text-[9px] uppercase tracking-[0.2em] text-mist">{label}</span>
       <select value={value} onChange={event => onChange(event.target.value)} className="w-full cursor-pointer rounded-lg border border-white/[0.06] bg-white/[0.03] px-3 py-2 pr-8 font-mono text-sm text-white outline-none transition focus:border-accent/40">
         {options.map(([id, text]) => <option key={id} value={id}>{text}</option>)}
       </select>
@@ -992,7 +1028,7 @@ function QuickSetBar({ onPick, active }) {
         <button
           key={id}
           onClick={() => onPick(id)}
-          className={`cursor-pointer rounded-md px-4 py-2 font-mono text-xs uppercase tracking-wider transition ${active === id ? "bg-accent text-white" : "bg-panel2 text-mist hover:text-white"}`}
+          className={`cursor-pointer rounded-md px-4 py-2 font-mono text-xs uppercase tracking-wider transition ${active === id ? "bg-accent text-ink" : "bg-panel2 text-mist hover:text-white"}`}
         >
           {id}
         </button>
@@ -1003,15 +1039,15 @@ function QuickSetBar({ onPick, active }) {
 
 function OptionGroup({ title, items, selected, onToggle }) {
   return (
-    <div className="mt-5">
-      <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.25em] text-accent/60">{title}</p>
+    <div role="group" aria-label={title} className="mt-5">
+      <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.25em] text-accent">{title}</p>
       <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
         {items.map(item => (
           <label key={item.id} className={`flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 transition ${selected.includes(item.id) ? "bg-accent/10 border border-accent/25 shadow-sm shadow-accent/5" : "glass hover:bg-white/[0.04]"}`}>
             <input type="checkbox" checked={selected.includes(item.id)} onChange={() => onToggle(item.id)} className="h-3.5 w-3.5 cursor-pointer rounded accent-[#818CF8]" />
             <span className="min-w-0 truncate">
               <strong className="block truncate font-display text-sm font-semibold">{item.label}</strong>
-              <small className="block truncate font-mono text-[9px] leading-tight text-mist/70">{item.subtitle}</small>
+              <small className="block truncate font-mono text-[9px] leading-tight text-mist">{item.subtitle}</small>
             </span>
           </label>
         ))}
@@ -1020,10 +1056,13 @@ function OptionGroup({ title, items, selected, onToggle }) {
   )
 }
 
+/** A click answers without taking the focus, so Space still plays the question again and does not press the same answer once more. */
+const keepFocus = event => event.preventDefault()
+
 function NoteInput({ onSubmit, disabled }) {
   const [value, setValue] = useState("")
   const handleKey = e => {
-    if (e.key !== "Enter" || !value.trim()) return
+    if (disabled || e.key !== "Enter" || !value.trim()) return
     const raw = value.trim()
     const cap = raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase()
     const resolved = normNote(cap) || cap.charAt(0).toUpperCase()
@@ -1036,12 +1075,14 @@ function NoteInput({ onSubmit, disabled }) {
     <div className="mx-auto max-w-lg">
       <input
         type="text"
+        aria-label="Note name"
         value={value}
         onChange={e => setValue(e.target.value)}
         onKeyDown={handleKey}
-        disabled={disabled}
+        readOnly={disabled}
         placeholder="Type note (e.g. C, Eb, F#) + Enter"
-        className="w-full glass rounded-xl px-4 py-3 font-mono text-sm text-white placeholder-mist/80 outline-none transition focus:border-accent/40 disabled:opacity-40"
+        className="w-full glass rounded-xl px-4 py-3 font-mono text-sm text-white outline-none transition focus:border-accent/40"
+        style={{ opacity: disabled ? 0.4 : 1 }}
         autoComplete="off"
       />
     </div>
@@ -1051,7 +1092,7 @@ function NoteInput({ onSubmit, disabled }) {
 function PianoKeyboard({ onNote, feedback, correctId, disabled }) {
   const whiteW = "calc((100% - 6px) / 7)"
   return (
-    <div className="relative mx-auto w-full max-w-lg select-none" style={{ height: "120px" }}>
+    <div className="relative mx-auto w-full max-w-lg select-none" style={{ height: "120px" }} onMouseDown={keepFocus}>
       <div className="flex h-full gap-[1px]">
         {PIANO_WHITE.map((note, i) => {
           const isCorrect = feedback && normNote(note) === correctId
@@ -1062,12 +1103,12 @@ function PianoKeyboard({ onNote, feedback, correctId, disabled }) {
           return (
             <button
               key={note}
-              disabled={disabled}
+              aria-disabled={disabled}
               onClick={() => onNote(normNote(note))}
-              className={`${bg} relative cursor-pointer rounded-b-lg border border-white/20 text-ink transition-all active:bg-gray-200 disabled:cursor-default`}
+              className={`${bg} relative cursor-pointer rounded-b-lg border border-white/20 text-ink transition-all active:bg-gray-200`}
               style={{ width: whiteW, minHeight: "44px" }}
             >
-              <span className="absolute bottom-2 left-1/2 -translate-x-1/2 font-mono text-[10px] font-medium text-ink/40">{note}</span>
+              <span className="absolute bottom-2 left-1/2 -translate-x-1/2 font-mono text-[10px] font-medium note-name">{note}</span>
             </button>
           )
         })}
@@ -1084,12 +1125,12 @@ function PianoKeyboard({ onNote, feedback, correctId, disabled }) {
           return (
             <div key={black} className="relative" style={{ width: whiteW, flexShrink: 0 }}>
               <button
-                disabled={disabled}
+                aria-disabled={disabled}
                 onClick={() => onNote(normNote(black))}
-                className={`${bg} pointer-events-auto absolute right-[-28%] z-10 h-full w-[56%] cursor-pointer rounded-b-md border border-white/10 transition-all active:bg-gray-700 disabled:cursor-default`}
+                className={`${bg} pointer-events-auto absolute right-[-28%] z-10 h-full w-[56%] cursor-pointer rounded-b-md border border-white/10 transition-all active:bg-gray-700`}
                 style={{ minHeight: "44px" }}
               >
-                <span className="absolute bottom-1.5 left-1/2 -translate-x-1/2 font-mono text-[8px] text-white/40">{black}</span>
+                <span className="absolute bottom-1.5 left-1/2 -translate-x-1/2 font-mono text-[8px] text-white/80">{black}</span>
               </button>
             </div>
           )
