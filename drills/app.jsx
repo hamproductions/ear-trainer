@@ -238,8 +238,15 @@ function App() {
     }
   }, [])
 
+  const awaitsNext = view === "practice" && phase === "feedback" && !settings.autoplay
+
   useEffect(() => {
     const onKey = event => {
+      if (awaitsNext && event.key === "Enter" && !event.repeat && !event.defaultPrevented && !event.target.closest("select, dialog, button:not([aria-disabled='true'])")) {
+        event.preventDefault()
+        nextQuestion()
+        return
+      }
       if (event.target.closest("input, select, dialog")) return
       if (view !== "practice") return
       if (event.target.closest("button") && (event.key === " " || event.key === "Enter")) return
@@ -267,7 +274,7 @@ function App() {
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [view, phase, question, settings.shortcuts])
+  }, [view, phase, question, settings.shortcuts, awaitsNext])
 
   const headingRef = useRef(null)
   const shownViewRef = useRef(view)
@@ -830,6 +837,16 @@ function App() {
               )}
             </div>
 
+            {!settings.autoplay && (
+              <div className="mx-auto mt-3 w-full max-w-lg" style={{ minHeight: 48 }}>
+                {awaitsNext && (
+                  <button onClick={() => nextQuestion()} onMouseDown={keepFocus} className="start-btn w-full cursor-pointer rounded-xl px-4 font-display text-lg font-bold uppercase tracking-wide" style={{ minHeight: 48 }}>
+                    {run.total !== 0 && run.index >= run.total ? "See Results" : "Next Question"} <span aria-hidden="true" className="hidden text-accent sm:inline">↵</span>
+                  </button>
+                )}
+              </div>
+            )}
+
             {question?.usePiano ? (
               <div className="mt-3 fade-up">
                 <NoteInput onSubmit={id => submitAnswer(id)} disabled={phase !== "answering"} />
@@ -1067,6 +1084,7 @@ function NoteInput({ onSubmit, disabled }) {
     const cap = raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase()
     const resolved = normNote(cap) || cap.charAt(0).toUpperCase()
     if (NOTE_NAMES.includes(resolved) || PIANO_NOTES.includes(resolved)) {
+      e.preventDefault()
       onSubmit(resolved)
       setValue("")
     }
