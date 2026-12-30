@@ -439,7 +439,7 @@ function App() {
       const rootPc = NOTE_TO_PC[tonicName]
       const answerPc = ((rootPc + interval.semitones) % 12 + 12) % 12
       const answerNote = NOTE_NAMES[answerPc]
-      const midi = fitMidi(57 + answerPc, 57, 68)
+      const midi = fitMidi(60 + answerPc, 57, 68)
       return {
         title: "Chord Spelling", prompt: `What's the ${interval.label} of ${formatChord(displayNote(tonicName), chord.id, settings.chordSymbol)}?`,
         answerId: normNote(answerNote), tonicName, usePiano: true,
