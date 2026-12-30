@@ -2,6 +2,7 @@ import {
   CHORDS, INTERVALS, NOTE_NAMES, NOTE_TO_PC, PROGRESSIONS, SCALES,
   chordIntervals, chordNotes, chordQuestionVoicing, contextChord, fitMidi, intervalNotes, romanOffset, scaleNotes, tonicMidi
 } from "./sounds.js"
+import { renderNotation } from "./notation.js"
 
 const { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } = React
 
@@ -210,7 +211,7 @@ function App() {
     const container = notationRef.current
     if (!container) return
     const showNotation = question?.notation?.sightRead || (phase === "feedback" && settings.revealNotation)
-    const draw = () => renderNotation(container, question, showNotation)
+    const draw = () => renderNotation(container, question, showNotation, settings.drillId)
     draw()
     if (typeof ResizeObserver === "undefined") return
     const observer = new ResizeObserver(draw)
@@ -1174,98 +1175,6 @@ function midiName(midi) {
   const pc = ((midi % 12) + 12) % 12
   const octave = Math.floor(midi / 12) - 1
   return `${NOTE_NAMES[pc]}${octave}`
-}
-
-function renderNotation(container, question, visible) {
-  if (!container) return
-  container.innerHTML = ""
-  if (!window.Vex?.Flow) return
-  const VF = window.Vex.Flow
-  const rect = container.getBoundingClientRect()
-  const width = Math.max(1, Math.round(rect.width))
-  const height = Math.max(1, Math.round(rect.height))
-  const noteGutter = Math.max(10, Math.round(width * 0.04))
-  const staveX = noteGutter
-  const staveWidth = Math.max(1, width - noteGutter * 2)
-  const renderer = new VF.Renderer(container, VF.Renderer.Backends.SVG)
-  renderer.resize(width, height)
-  const context = renderer.getContext()
-  const fitSvg = () => {
-    const svg = container.querySelector("svg")
-    if (!svg) return
-    svg.style.width = "100%"
-    svg.style.height = "100%"
-    svg.style.display = "block"
-    svg.setAttribute("preserveAspectRatio", "xMidYMid meet")
-  }
-  const isChord = question?.notation?.chord
-  if (isChord) {
-    const chordGutter = Math.max(24, Math.round(width * 0.08))
-    const chordStaveX = chordGutter
-    const chordStaveWidth = Math.max(1, width - chordGutter * 2)
-    const topY = Math.round(height * 0.05)
-    const gapY = Math.round(height * 0.42)
-    const treble = new VF.Stave(chordStaveX, topY, chordStaveWidth)
-    const bass = new VF.Stave(chordStaveX, topY + gapY, chordStaveWidth)
-    treble.addClef("treble")
-    bass.addClef("bass")
-    treble.setContext(context).draw()
-    bass.setContext(context).draw()
-    const connectorLeft = new VF.StaveConnector(treble, bass)
-    connectorLeft.setType(VF.StaveConnector.type.BRACE)
-    connectorLeft.setContext(context).draw()
-    const connectorRight = new VF.StaveConnector(treble, bass)
-    connectorRight.setType(VF.StaveConnector.type.SINGLE_RIGHT)
-    connectorRight.setContext(context).draw()
-    if (!visible || !question) { fitSvg(); return }
-    const notes = question.notation.notes || []
-    const bassNoteMidi = notes[0]
-    const upperNotes = notes.slice(1)
-    const bassVoiceNote = vexNote([bassNoteMidi], "bass", VF)
-    const trebleVoiceNote = vexNote(upperNotes, "treble", VF)
-    const bassVoice = new VF.Voice({ num_beats: 1, beat_value: 4 }).addTickables([bassVoiceNote])
-    const trebleVoice = new VF.Voice({ num_beats: 1, beat_value: 4 }).addTickables([trebleVoiceNote])
-    new VF.Formatter().joinVoices([trebleVoice]).format([trebleVoice], Math.max(1, Math.round(chordStaveWidth * 0.72)))
-    new VF.Formatter().joinVoices([bassVoice]).format([bassVoice], Math.max(1, Math.round(chordStaveWidth * 0.72)))
-    trebleVoice.draw(context, treble)
-    bassVoice.draw(context, bass)
-    fitSvg()
-    return
-  }
-  const staveY = Math.round(height * 0.15)
-  const clefType = question?.notation?.clef || "treble"
-  const stave = new VF.Stave(staveX, staveY, staveWidth)
-  stave.addClef(clefType)
-  stave.setContext(context).draw()
-  if (!visible || !question) { fitSvg(); return }
-  const groups = question.notation.notes.map(note => [note])
-  const notes = groups.map(group => vexNote(group, clefType, VF))
-  const voice = new VF.Voice({ num_beats: Math.max(1, notes.length), beat_value: 4 })
-  voice.addTickables(notes)
-  new VF.Formatter().joinVoices([voice]).format([voice], Math.max(1, Math.round(staveWidth * 0.74)))
-  voice.draw(context, stave)
-  fitSvg()
-}
-
-function vexNote(midis, clef, VF) {
-  const keys = midis.map(midi => midiToVexKey(midi))
-  const note = new VF.StaveNote({ clef, keys, duration: "q" })
-  keys.forEach((key, index) => {
-    if (key.includes("b/")) note.addModifier(new VF.Accidental("b"), index)
-    if (key.includes("#/")) note.addModifier(new VF.Accidental("#"), index)
-  })
-  return note
-}
-
-function midiToVexKey(midi) {
-  const note = vexNoteName(midi)
-  const octave = Math.floor(midi / 12) - 1
-  return `${note}/${octave}`
-}
-
-function vexNoteName(midi) {
-  const names = ["c", "db", "d", "eb", "e", "f", "f#", "g", "ab", "a", "bb", "b"]
-  return names[((midi % 12) + 12) % 12]
 }
 
 ReactDOM.createRoot(document.getElementById("root")).render(<App />)
